@@ -1,4 +1,4 @@
-import { type Chances, formatChance, tierShares } from '@shared/crafting/chances'
+import { type Chances, familyKey, formatChance, tierShares } from '@shared/crafting/chances'
 import { type CraftSide, chanceLabel, tierSpan } from '@shared/crafting/craft-model'
 import type { CombinedFamily } from '@shared/crafting/currency'
 import { m } from '@shared/paraglide/messages.js'
@@ -25,6 +25,25 @@ function familyTitle(f: CombinedFamily): string {
   return [...tiers, odds].filter(Boolean).join('\n')
 }
 
+/** The chance, over a faint bar as wide as the chance (full width at 25 % or more),
+ *  so the likely outcomes stand out at a glance. */
+function ChanceCell({ family, chances }: { family: CombinedFamily; chances: Chances | null }): JSX.Element {
+  const chance = chances?.families.get(familyKey(family))?.chance
+  const width = chance === undefined ? 0 : Math.min(1, chance / 0.25) * 100
+  return (
+    <span className="relative w-[52px] shrink-0 text-right text-accent tabular-nums">
+      {width > 0 && (
+        <span
+          aria-hidden
+          className="absolute right-0 top-[3px] bottom-[3px] rounded-sm"
+          style={{ width: `${width}%`, background: 'color-mix(in srgb, var(--accent) 16%, transparent)' }}
+        />
+      )}
+      <span className="relative pr-[2px]">{chances ? chanceLabel(family, chances) : ''}</span>
+    </span>
+  )
+}
+
 export function SideSection({ side, columns }: { side: CraftSide; columns: ChanceColumn[] }): JSX.Element {
   const label = side.key === 'prefixes' ? m.craft_prefixes() : m.craft_suffixes()
   const headed = columns.some((c) => c.label)
@@ -41,7 +60,11 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
         const removeChances = [...new Set((removedBy ?? []).flatMap((r) => (r.chance === undefined ? [] : [r.chance])))]
         return (
           <div key={index} className="flex items-start gap-2 py-[2px] text-[12px]">
-            <span className="w-[46px] shrink-0 text-text-dim text-[11px]">{mod.tier ? `T${mod.tier}` : ''}</span>
+            <span
+              className={`w-[46px] shrink-0 text-[11px] ${mod.tier === 1 ? 'text-accent font-bold' : 'text-text-dim'}`}
+            >
+              {mod.tier ? `T${mod.tier}` : ''}
+            </span>
             <span className={`flex-1 min-w-0 ${removedBy ? 'line-through decoration-danger' : ''} text-text`}>
               {mod.lines.map((l) => (
                 <div key={l}>{l}</div>
@@ -97,9 +120,7 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
                 ))}
               </span>
               {columns.map((c, i) => (
-                <span key={c.label ?? i} className="w-[52px] shrink-0 text-right text-accent tabular-nums">
-                  {c.chances ? chanceLabel(f, c.chances) : ''}
-                </span>
+                <ChanceCell key={c.label ?? i} family={f} chances={c.chances} />
               ))}
             </div>
           ))}

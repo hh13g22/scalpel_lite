@@ -5,7 +5,7 @@ import { modData } from '@shared/crafting/mod-data'
 import { m } from '@shared/paraglide/messages.js'
 import { RARITY_COLORS } from '@shared/rarity-colors'
 import type { PoeItem } from '@shared/types'
-import { CurrencyBar, shortName } from './CurrencyBar'
+import { CurrencyBar, iconOf, shortName } from './CurrencyBar'
 import { type ChanceColumn, SideSection } from './SideSection'
 import { useCraftSelection } from './use-craft-selection'
 
@@ -86,15 +86,20 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
   const toggle = (id: CurrencyId) =>
     setStored((s) => ({ ...s, currencies: picked.includes(id) ? picked.filter((c) => c !== id) : [...picked, id] }))
   const columns = columnsOf(r)
+  const rarityColor = RARITY_COLORS[r.item.rarity] ?? 'var(--text)'
+  const title = r.item.name ?? r.item.baseType
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-bg">
-      <div className="bg-bg-card border-b border-border px-[14px] py-[10px]">
-        <div className="font-bold text-sm truncate" style={{ color: RARITY_COLORS[r.item.rarity] }}>
-          {r.item.name ?? r.item.baseType}
-        </div>
+      <div
+        data-testid="craft-header"
+        className="bg-bg-card border-b border-border px-[14px] py-[10px]"
+        style={{ borderLeft: `3px solid ${rarityColor}`, color: rarityColor }}
+      >
+        <div className="font-bold text-sm truncate">{title}</div>
+        {r.baseName !== title && <div className="text-[12px] truncate">{r.baseName}</div>}
         <div className="text-text-dim text-[11px] flex gap-2">
-          <span>{r.baseName}</span>
+          <span>{r.item.rarity}</span>
           {r.item.itemLevel !== undefined && <span>iLvl {r.item.itemLevel}</span>}
           {r.item.corrupted && <span className="text-danger">Corrupted</span>}
         </div>
@@ -112,23 +117,36 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
       />
 
       <div className="flex-1 overflow-y-auto">
-        {r.picked.map((p) => {
-          const { error, removal, info, note } = p.outcome
-          if (!error && !removal && !info && !note) return null
-          return (
-            <div key={p.currency.id} className="px-[14px] pt-2 text-[11px]">
-              <span className="font-semibold text-text">{shortName(p.currency.name)}:</span>{' '}
-              {error ? (
-                <span className="text-danger">{error}</span>
-              ) : (
-                <>
-                  {removal && <span className="text-danger">{removal} </span>}
-                  <span className="text-text-dim">{[info, note].filter(Boolean).join(' ')}</span>
-                </>
-              )}
-            </div>
-          )
-        })}
+        {r.picked.length > 0 && (
+          <div className="px-[14px] py-2 flex flex-col gap-1 border-b border-border">
+            {r.picked.map((p) => {
+              const { error, removal, info, note } = p.outcome
+              return (
+                <div key={p.currency.id} data-testid="picked-currency" className="flex items-start gap-2 text-[11px]">
+                  <img
+                    src={iconOf(p.currency, r.itemClass)}
+                    alt=""
+                    className="shrink-0"
+                    style={{ width: 16, height: 16 }}
+                  />
+                  <div className="min-w-0">
+                    <span className="font-semibold text-text">{p.currency.name}</span>{' '}
+                    {error ? (
+                      <span className="text-danger">{error}</span>
+                    ) : (
+                      <>
+                        {removal && <span className="text-danger">{removal} </span>}
+                        <span className="text-text-dim">
+                          {[info, note].filter(Boolean).join(' ') || (!removal && p.currency.effect)}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
         {r.noneApplies && <Message title={m.craft_none_applies()} />}
 
         {r.uniqueMods.length > 0 && (

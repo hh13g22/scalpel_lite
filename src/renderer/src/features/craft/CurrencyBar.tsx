@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   AVAILABLE_CURRENCIES,
   type CurrencyDef,
@@ -19,7 +20,58 @@ export const shortName = (name: string) =>
     .replace(/^Orb of /, '')
     .replace(/ Orb$/, '')
 
-const iconOf = (c: CurrencyDef, itemClass?: string) => (c.id === 'reforge' && reforgeIcon(itemClass)) || c.icon
+export const iconOf = (c: CurrencyDef, itemClass?: string) => (c.id === 'reforge' && reforgeIcon(itemClass)) || c.icon
+
+/** A currency as its icon only (the name is in the hover text and for screen readers),
+ *  with FilterChip's on/off/disabled look. Falls back to the short name when the
+ *  icon can't load (offline). */
+function CurrencyButton({
+  currency,
+  icon,
+  active,
+  disabled,
+  title,
+  onClick,
+}: {
+  currency: CurrencyDef
+  icon: string
+  active: boolean
+  disabled: boolean
+  title: string
+  onClick: () => void
+}): JSX.Element {
+  const [broken, setBroken] = useState(false)
+  return (
+    <button
+      type="button"
+      aria-label={currency.name}
+      aria-pressed={active}
+      title={title}
+      aria-disabled={disabled || undefined}
+      onClick={disabled ? undefined : onClick}
+      className="relative flex items-center justify-center min-w-[34px] h-[34px] px-[2px] rounded-lg select-none focus-visible:ring-2 focus-visible:ring-accent"
+      style={{
+        cursor: disabled ? 'default' : 'pointer',
+        background: active ? 'color-mix(in srgb, var(--accent) 13%, transparent)' : 'rgba(0,0,0,0.25)',
+        border: active ? '2px solid color-mix(in srgb, var(--accent) 55%, transparent)' : '2px solid var(--border)',
+        opacity: disabled ? 0.3 : active ? 1 : 0.6,
+        filter: disabled ? 'grayscale(1)' : undefined,
+      }}
+    >
+      {broken ? (
+        <span className="text-[10px] font-semibold text-text-dim px-1">{shortName(currency.name)}</span>
+      ) : (
+        <img
+          src={icon}
+          alt=""
+          draggable={false}
+          onError={() => setBroken(true)}
+          style={{ width: 26, height: 26, objectFit: 'contain' }}
+        />
+      )}
+    </button>
+  )
+}
 
 const gradeTitle = (g: GradeDef) =>
   [
@@ -56,13 +108,17 @@ export function CurrencyBar({
     <div className="px-[14px] py-2 border-b border-border flex flex-col gap-[6px]">
       <div className="flex flex-wrap gap-1">
         {AVAILABLE_CURRENCIES.map((c) => (
-          <FilterChip
+          <CurrencyButton
             key={c.id}
-            label={shortName(c.name)}
+            currency={c}
             icon={iconOf(c, itemClass)}
             active={picked.includes(c.id)}
             disabled={!!errors[c.id] && !picked.includes(c.id)}
-            title={errors[c.id] ? m.craft_currency_unusable({ name: c.name, reason: errors[c.id]! }) : c.effect}
+            title={
+              errors[c.id]
+                ? m.craft_currency_unusable({ name: c.name, reason: errors[c.id]! })
+                : `${c.name}\n${c.effect}`
+            }
             onClick={() => onToggle(c.id)}
           />
         ))}

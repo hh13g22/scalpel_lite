@@ -60,4 +60,25 @@ describe('CraftPanel', () => {
     render(<CraftPanel item={asItem(divineOrb)} />)
     expect(screen.getByText(/have no prefixes or suffixes to craft/)).toBeTruthy()
   })
+
+  it('colours the header with the rarity', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    expect(screen.getByTestId('craft-header').style.color).toBe('rgb(255, 255, 119)')
+  })
+
+  it('shows currencies as icons named for screen readers, with the picked one spelled out', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    const exalted = screen.getByRole('button', { name: 'Exalted Orb', pressed: true })
+    expect(exalted.textContent).toBe('')
+    expect(screen.getByTestId('picked-currency').textContent).toContain('Exalted Orb')
+  })
+
+  it('keeps unusable currencies hoverable but ignores clicks', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    const transmute = screen.getByRole('button', { name: 'Orb of Transmutation' })
+    expect(transmute.getAttribute('aria-disabled')).toBe('true')
+    expect(transmute.title).toMatch(/Orb of Transmutation/)
+    fireEvent.click(transmute)
+    expect(transmute.getAttribute('aria-pressed')).toBe('false')
+  })
 })
