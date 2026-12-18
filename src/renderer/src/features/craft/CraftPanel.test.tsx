@@ -121,4 +121,21 @@ describe('CraftPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bloodvial of Komaki' }))
     expect(screen.getByTestId('uses-material').textContent).toContain('Bloodvial of Komaki')
   })
+
+  it('shows the Divine roll check instead of the affix lists when Divine is picked alone', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Exalted Orb' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Divine Orb' }))
+    const rolls = screen.getByTestId('divine-rolls')
+    expect(rolls.textContent).toMatch(/Average roll \d+ % · a Divine raises it/)
+    expect(rolls.textContent).toContain('Perfect') // 35(28-35) Mana per enemy killed
+    expect(document.querySelector('[data-side]')).toBeNull()
+  })
+
+  it('keeps the affix lists when Divine is compared with another currency', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Divine Orb' }))
+    expect(screen.getByTestId('divine-rolls')).toBeTruthy()
+    expect(document.querySelector('[data-side="prefixes"]')).toBeTruthy()
+  })
 })

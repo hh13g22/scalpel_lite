@@ -5,7 +5,9 @@ import { modData } from '@shared/crafting/mod-data'
 import { m } from '@shared/paraglide/messages.js'
 import { RARITY_COLORS } from '@shared/rarity-colors'
 import type { PoeItem } from '@shared/types'
+import { itemRolls } from '@shared/crafting/rolls'
 import { CurrencyBar, iconOf, shortName } from './CurrencyBar'
+import { RollsSection } from './RollsSection'
 import { type ChanceColumn, SideSection } from './SideSection'
 import { usePersistedJSON } from '../regex/mapmods-helpers'
 import { MAX_PICKED, useCraftSelection } from './use-craft-selection'
@@ -107,6 +109,11 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
     ]
   })
   const columns = columnsOf(r)
+  // Divine: each mod's roll and the odds a Divine raises it. Alone, it replaces the
+  // affix lists (they would only repeat the same mods).
+  const divine = r.picked.some((p) => p.currency.id === 'divine' && !p.outcome.error)
+  const rolls = divine ? itemRolls(r.item, { implicitsOnly: omens.includes('Omen of the Blessed') }) : null
+  const divineOnly = !!rolls?.mods.length && r.picked.length === 1
   const rarityColor = RARITY_COLORS[r.item.rarity] ?? 'var(--text)'
   const title = r.item.name ?? r.item.baseType
 
@@ -183,9 +190,10 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
             ))}
           </div>
         )}
-        {r.noneApplies && <Message title={m.craft_none_applies()} />}
+        {rolls && <RollsSection rolls={rolls} />}
+        {r.noneApplies && !divineOnly && <Message title={m.craft_none_applies()} />}
 
-        {r.uniqueMods.length > 0 && (
+        {r.uniqueMods.length > 0 && !divineOnly && (
           <section className="px-[14px] py-2 border-b border-border">
             <span className="settings-section-title">{m.craft_unique_mods()}</span>
             {r.uniqueMods.map((mod) => (
@@ -197,7 +205,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
         )}
 
         {r.sides
-          .filter((side) => side.slot.max > 0 || side.mods.length > 0)
+          .filter((side) => !divineOnly && (side.slot.max > 0 || side.mods.length > 0))
           .map((side) => (
             <SideSection key={side.key} side={side} columns={columns} />
           ))}
