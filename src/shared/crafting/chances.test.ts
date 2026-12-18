@@ -55,23 +55,55 @@ describe('item classes poe2db has no weights for', () => {
 })
 
 describe('chaos orb chances', () => {
-  const side = (families: ModFamily[], used: number, removable = used) => ({ families, used, max: 3, removable })
+  const slots = (prefix: number, suffix: number) => ({
+    prefix: { used: prefix, max: 3 },
+    suffix: { used: suffix, max: 3 },
+  })
+  const life = fam('Life', 'prefix', [1000])
+  const mana = fam('Mana', 'prefix', [1000])
+  const speed = fam('Speed', 'suffix', [1000])
 
   it('adds only on the side that has room after the removal', () => {
     // Prefixes full (3), suffixes 2/3: a removed prefix opens both sides, a removed suffix only suffixes.
-    const life = fam('Life', 'prefix', [1000])
-    const speed = fam('Speed', 'suffix', [1000])
-    const c = chaosChances({ prefix: side([life], 3), suffix: side([speed], 2) })!
-    // Life: 3/5 x 1/2. Speed: 3/5 x 1/2 + 2/5 x 1 (a removed suffix leaves only the suffixes open).
+    const pool = { prefix: [life], suffix: [speed] }
+    const removals = [
+      ...Array.from({ length: 3 }, () => ({ kind: 'prefix' as const, pool })),
+      ...Array.from({ length: 2 }, () => ({ kind: 'suffix' as const, pool })),
+    ]
+    const c = chaosChances(slots(3, 2), removals, pool)!
+    // Life: 3/5 x 1/2. Speed: 3/5 x 1/2 + 2/5 x 1.
     expect(c.families.get('prefix:Life')!.chance).toBeCloseTo(0.3)
     expect(c.families.get('suffix:Speed')!.chance).toBeCloseTo(0.7)
   })
 
-  it('reports only the asked sides and skips fractured mods', () => {
-    const life = fam('Life', 'prefix', [1000])
-    const speed = fam('Speed', 'suffix', [1000])
-    const c = chaosChances({ prefix: side([life], 3, 0), suffix: side([speed], 3) }, ['suffix'])!
+  it("lets the removed mod's family roll again", () => {
+    // Both sides full; the only removable mod is the Mana prefix, so Mana is back in the pool.
+    const c = chaosChances(slots(3, 3), [{ kind: 'prefix', pool: { prefix: [life, mana], suffix: [] } }], {
+      prefix: [life],
+      suffix: [],
+    })!
+    expect(c.families.get('prefix:Life')!.chance).toBeCloseTo(0.5)
+    expect(c.incomplete).toBe(false)
+  })
+
+  it('reports only the families asked for', () => {
+    const pool = { prefix: [life], suffix: [speed] }
+    const c = chaosChances(slots(3, 3), [{ kind: 'suffix', pool }], { prefix: [], suffix: [speed] })!
     expect(c.families.has('prefix:Life')).toBe(false)
     expect(c.families.get('suffix:Speed')!.chance).toBe(1)
+  })
+
+  it('says incomplete when a freed family has no known weight', () => {
+    const odd = fam('Odd', 'prefix', [undefined])
+    const c = chaosChances(slots(3, 3), [{ kind: 'prefix', pool: { prefix: [life, odd], suffix: [] } }], {
+      prefix: [life],
+      suffix: [],
+    })!
+    expect(c.families.get('prefix:Life')!.chance).toBe(1)
+    expect(c.incomplete).toBe(true)
+  })
+
+  it('is null when nothing can be removed', () => {
+    expect(chaosChances(slots(3, 3), [], { prefix: [life], suffix: [] })).toBeNull()
   })
 })

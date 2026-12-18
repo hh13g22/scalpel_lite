@@ -15,6 +15,7 @@ import {
   combineOutcomes,
   currencyById,
   defaultGrade,
+  filterByLevel,
   type EssenceOption,
   type Grade,
   gradesFor,
@@ -218,25 +219,33 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   }) as [CraftSide, CraftSide]
   const listed = sides.filter((s) => s.showAdds)
 
-  /** Both sides of the item for chaosChances, with the families of `pool`. */
-  const chaosSides = (pool: { prefixes: ModFamily[] | null; suffixes: ModFamily[] | null }) => {
-    const erasure = sel.omens.includes('Omen of Sinistral Erasure')
-      ? 'prefix'
-      : sel.omens.includes('Omen of Dextral Erasure')
-        ? 'suffix'
-        : undefined
-    const side = (key: 'prefixes' | 'suffixes') => {
-      const kind = SIDE[key]
-      const count = item.mods.filter((m) => m.kind === kind && !m.qualifier?.includes('Fractured')).length
-      return {
-        families: pool[key] ?? [],
-        used: slots[key].used,
-        max: slots[key].max,
-        removable: erasure && erasure !== kind ? 0 : count,
-      }
-    }
-    return { prefix: side('prefixes'), suffix: side('suffixes') }
-  }
+  /**
+   * The Chaos Orb's chances: each modifier it may remove is equally likely, and once it's gone
+   * the pool is worked out again (its family, and families sharing a mod group with it, can roll).
+   * `report`: the families to give a chance for.
+   */
+  const chaosFor = (removable: number[], minLevel: number, report: Record<'prefix' | 'suffix', ModFamily[]>) =>
+    chaosChances(
+      { prefix: slots.prefixes, suffix: slots.suffixes },
+      removable.flatMap((i) => {
+        const kind = item.mods[i].kind
+        if (kind !== 'prefix' && kind !== 'suffix') return []
+        const after = possibleMods({ ...item, mods: item.mods.filter((_, k) => k !== i) }, data)
+        if (!after) return []
+        return [
+          {
+            kind,
+            pool: { prefix: filterByLevel(after.prefixes, minLevel), suffix: filterByLevel(after.suffixes, minLevel) },
+          },
+        ]
+      }),
+      report,
+    )
+  const chaosOf = (outcome: CurrencyOutcome) =>
+    chaosFor(outcome.removable ?? [], outcome.minLevel, {
+      prefix: outcome.prefixes ?? [],
+      suffix: outcome.suffixes ?? [],
+    })
 
   const splitChances =
     !adding.length &&
@@ -247,13 +256,24 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   let chances: Chances | null = null
   if (adding.length <= 1 && !adding.some((p) => p.currency.id === 'desecrate')) {
     const one = adding[0]
-    if (one?.currency.id === 'chaos') chances = chaosChances(chaosSides(one.outcome))
+    if (one?.currency.id === 'chaos') chances = chaosOf(one.outcome)
     else if (!one && item.rarity === 'Rare') {
       const free = listed.filter((s) => s.slot.used < s.slot.max).flatMap((s) => s.adds)
       const full = listed.filter((s) => s.slot.used >= s.slot.max).map((s) => s.kind)
       chances = mergeChances(
         free.length ? familyChances(free) : null,
-        full.length ? chaosChances(chaosSides(possible), full) : null,
+        full.length
+          ? chaosFor(
+              item.mods.flatMap((m, i) =>
+                (m.kind === 'prefix' || m.kind === 'suffix') && !m.qualifier?.includes('Fractured') ? [i] : [],
+              ),
+              0,
+              {
+                prefix: full.includes('prefix') ? possible.prefixes : [],
+                suffix: full.includes('suffix') ? possible.suffixes : [],
+              },
+            )
+          : null,
       )
     } else chances = familyChances(listed.flatMap((s) => s.adds))
   }
@@ -263,7 +283,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
       ? null
       : adding.map(({ currency: { id }, outcome }) => {
           if (id === 'desecrate') return { id, chances: null }
-          if (id === 'chaos') return { id, chances: chaosChances(chaosSides(outcome)) }
+          if (id === 'chaos') return { id, chances: chaosOf(outcome) }
           const own = listed
             .flatMap((s) => s.adds)
             .filter((f) => f.tiersBy?.[id]?.length)

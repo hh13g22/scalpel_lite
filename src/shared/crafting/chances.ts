@@ -1,4 +1,6 @@
 // Ported from LazyPoe2 (GPL-3.0, github.com/andyanthoine/LazyPoe2).
+// Changed in Scalpel: Chaos Orb odds rebuild the pool for each mod it may remove (the removed
+// family and its mod-group mates can roll again), which matches LazyPoe2's own screenshots.
 // Chance of each modifier family when a currency adds one modifier: its tiers' spawn weights
 // over the weights of everything that can roll (prefixes and suffixes together).
 
@@ -40,57 +42,58 @@ export function familyChances(families: ModFamily[]): Chances | null {
   return result
 }
 
-/** One side of a Rare item, for the Chaos Orb. */
-export interface ChaosSide {
-  /** What can roll on that side (the item's own families are already left out). */
-  families: ModFamily[]
-  used: number
-  max: number
-  /** Modifiers of that side the orb can remove (fractured ones can't go). */
-  removable: number
+/** Affix counts of a Rare item, for the Chaos Orb. */
+export type ChaosSlots = Record<'prefix' | 'suffix', { used: number; max: number }>
+
+/** One way the Chaos Orb's removal can go: one modifier it may remove (each equally likely). */
+export interface ChaosRemoval {
+  kind: 'prefix' | 'suffix'
+  /** What can roll on each side once that modifier is gone: its family, and any family that
+   *  shared a mod group with it, can roll again. */
+  pool: Record<'prefix' | 'suffix', ModFamily[]>
 }
 
 /**
- * Chaos Orb: it removes one of the removable modifiers at random, then adds one on a side
- * that has room after that. A family's chance is, over each side the removed mod can come from,
- * (share of removable mods on that side) x (its weight / weights of the sides with room then).
- * Only the families of `report` sides are returned. The removed family coming back is ignored.
+ * Chaos Orb: it removes one of `removals` at random, then adds one modifier on a side that has
+ * room after that, from what can roll then. A family's chance is the average, over the removals,
+ * of its weight / the weights of the sides with room. Only the families of `report` are returned.
  */
 export function chaosChances(
-  sides: { prefix: ChaosSide; suffix: ChaosSide },
-  report: ('prefix' | 'suffix')[] = ['prefix', 'suffix'],
+  slots: ChaosSlots,
+  removals: ChaosRemoval[],
+  report: Record<'prefix' | 'suffix', ModFamily[]>,
 ): Chances | null {
+  if (removals.length === 0) return null
   const weightOf = (f: ModFamily) => f.tiers.reduce((sum, t) => sum + (t.weight ?? 0), 0)
-  const sideWeight = (side: ChaosSide) => side.families.reduce((sum, f) => sum + weightOf(f), 0)
-  const removable = sides.prefix.removable + sides.suffix.removable
-  if (removable === 0) return null
   const chance = new Map<string, number>()
-  for (const from of ['prefix', 'suffix'] as const) {
-    const odds = sides[from].removable / removable
-    if (odds === 0) continue
-    const open = (['prefix', 'suffix'] as const).filter((k) => sides[k].used - (k === from ? 1 : 0) < sides[k].max)
-    const total = open.reduce((sum, k) => sum + sideWeight(sides[k]), 0)
+  let incomplete = false
+  for (const removal of removals) {
+    const open = (['prefix', 'suffix'] as const).filter(
+      (k) => slots[k].used - (k === removal.kind ? 1 : 0) < slots[k].max,
+    )
+    const families = open.flatMap((k) => removal.pool[k])
+    // An unknown weight leaves the total too low: the chances shown are then a little high.
+    if (families.some((f) => f.tiers.some((t) => t.weight === undefined))) incomplete = true
+    const total = families.reduce((sum, f) => sum + weightOf(f), 0)
     if (total <= 0) continue
-    for (const k of open)
-      for (const f of sides[k].families) {
-        const key = familyKey(f)
-        chance.set(key, (chance.get(key) ?? 0) + (odds * weightOf(f)) / total)
-      }
+    for (const f of families) {
+      const key = familyKey(f)
+      chance.set(key, (chance.get(key) ?? 0) + weightOf(f) / total / removals.length)
+    }
   }
   if (chance.size === 0) return null
-  const result: Chances = { families: new Map(), incomplete: false }
-  for (const k of report)
-    for (const f of sides[k].families) {
-      const known = f.tiers.filter((t) => t.weight !== undefined)
-      if (!known.length) {
-        result.incomplete = true
-        result.families.set(familyKey(f), {})
-        continue
-      }
-      const partial = known.length < f.tiers.length
-      if (partial) result.incomplete = true
-      result.families.set(familyKey(f), { chance: chance.get(familyKey(f)) ?? 0, partial })
+  const result: Chances = { families: new Map(), incomplete }
+  for (const f of [...report.prefix, ...report.suffix]) {
+    const known = f.tiers.filter((t) => t.weight !== undefined)
+    if (!known.length) {
+      result.incomplete = true
+      result.families.set(familyKey(f), {})
+      continue
     }
+    const partial = known.length < f.tiers.length
+    if (partial) result.incomplete = true
+    result.families.set(familyKey(f), { chance: chance.get(familyKey(f)) ?? 0, partial })
+  }
   return result
 }
 

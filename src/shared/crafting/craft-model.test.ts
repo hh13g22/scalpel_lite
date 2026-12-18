@@ -53,6 +53,36 @@ describe('buildCraft', () => {
     expect(label('(57-66)% increased Critical Hit Chance')).toBe('?')
   })
 
+  it("matches LazyPoe2's own Chaos Orb chances on these gloves (the removed family can come back)", () => {
+    const result = ok(buildCraft(rareGloves, pick('chaos')))
+    const label = (text: string) => {
+      const family = result.sides[0].adds.find((f) => f.tiers[0].text.startsWith(text))
+      if (!family) throw new Error(`no family ${text}`)
+      return chanceLabel(family, result.chances)
+    }
+    // docs/overlay-chaos.png in LazyPoe2.
+    expect(label('+(105-124) to maximum Mana')).toBe('9.4 %')
+    expect(label('+(140-159) to maximum Life')).toBe('9.4 %')
+    expect(label('+(347-450) to Accuracy Rating')).toBe('6.3 %')
+    expect(label('Adds (1-3) to (48-59) Lightning damage to Attacks')).toBe('3.9 %')
+    expect(label('Adds (10-15) to (18-26) Physical Damage to Attacks')).toBe('7.7 %')
+    expect(label('Adds (16-20) to (25-31) Cold damage to Attacks')).toBe('3.9 %')
+    expect(label('Adds (20-24) to (33-36) Fire damage to Attacks')).toBe('3.9 %')
+  })
+
+  it('keeps Chaos on the side the Erasure omen names', () => {
+    const result = ok(
+      buildCraft(rareGloves, { currencies: ['chaos'], grades: {}, omens: ['Omen of Sinistral Erasure'] }),
+    )
+    const sum = (i: 0 | 1) =>
+      result.sides[i].adds.reduce((s, f) => s + (result.chances?.families.get(familyKey(f))?.chance ?? 0), 0)
+    // A prefix is removed, so only prefixes have room afterwards. The listed prefixes don't
+    // reach 100 %: the rest is the removed prefix's own family rolling back.
+    expect(sum(1)).toBe(0)
+    expect(sum(0)).toBeGreaterThan(0.8)
+    expect(sum(0)).toBeLessThan(1)
+  })
+
   it('keeps chances to the open side when the other is full', () => {
     const text = withoutFirst(rareGloves, '{ Suffix Modifier')
     const result = ok(buildCraft(text, pick('exalted')))

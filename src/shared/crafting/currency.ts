@@ -442,7 +442,8 @@ export function minModLevel(currency: CurrencyDef, grade: Grade): number {
 }
 
 /** Keeps the tiers a currency of this grade can roll; drops families left without any. */
-function filterByLevel(families: ModFamily[], minLevel: number): ModFamily[] {
+/** Only the tiers of `minLevel` or more (Greater and Perfect orbs). */
+export function filterByLevel(families: ModFamily[], minLevel: number): ModFamily[] {
   if (minLevel === 0) return families
   return families
     .map((f) => ({ ...f, tiers: f.tiers.filter((t) => t.level >= minLevel) }))
