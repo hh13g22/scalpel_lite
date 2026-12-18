@@ -19,6 +19,7 @@ import { RegexTool } from '../features/regex'
 import { ExtraFeaturesPanel } from '../components/extra-features/ExtraFeaturesPanel'
 import { PriceCheck } from '../features/price-check'
 import { PriceCheckSkeleton } from '../features/price-check/PriceCheckSkeleton'
+import { CraftPanel } from '../features/craft/CraftPanel'
 import { SnapGhosts } from './SnapGhosts'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
@@ -152,6 +153,9 @@ export default function App(): JSX.Element {
   const [updateReady, setUpdateReady] = useState(false)
   const [justUpdated, setJustUpdated] = useState<string | null>(null)
   const [brickedRelease, setBrickedRelease] = useState<{ version: string; message: string | null } | null>(null)
+
+  // Craft view: the last item copied by any hotkey.
+  const [craftItem, setCraftItem] = useState<PoeItem | null>(null)
 
   // Price check state
   const [priceCheckData, setPriceCheckData] = useState<{
@@ -314,6 +318,7 @@ export default function App(): JSX.Element {
         if (!wasDrillDown) frozenTierSisterDataRef.current = null
 
         setOverlayData(data)
+        setCraftItem(data.item)
         setSearchId((id) => id + 1)
         setNeedsElevation(false)
 
@@ -350,6 +355,11 @@ export default function App(): JSX.Element {
       }),
       window.api.onPriceCheck((data) => {
         setPriceCheckData({ ...data, _key: Date.now() } as typeof data & { _key: number })
+        setCraftItem(data.item)
+      }),
+      window.api.onCraftCheck((item) => {
+        setCraftItem(item)
+        setView('craft')
       }),
       window.api.onFilterHotkeyOpen(() => {
         filterHotkeyPending.current = true
@@ -669,7 +679,12 @@ export default function App(): JSX.Element {
   }
 
   const isFullHeightView =
-    view === 'pricecheck' || view === 'item' || view === 'regex' || view === 'audit' || view.startsWith('plugin:')
+    view === 'pricecheck' ||
+    view === 'item' ||
+    view === 'craft' ||
+    view === 'regex' ||
+    view === 'audit' ||
+    view.startsWith('plugin:')
 
   // Sister overlay pinned immediately adjacent to the main panel on the opposite side
   // of where the main panel is mounted.
@@ -874,6 +889,7 @@ export default function App(): JSX.Element {
                 poeVersion={poeVersion}
                 features={features}
                 hasPriceCheckData={!!priceCheckData}
+                craftAvailable={!!craftItem}
                 hiddenTabs={new Set((settings?.hiddenTabs ?? []).filter(isHideableTabKey))}
                 hiddenPluginTabIds={new Set(settings?.hiddenPluginTabIds ?? [])}
                 pluginTabs={pluginTabs.map((t) => ({ pluginId: t.pluginId, label: t.label, icon: t.icon }))}
@@ -1029,6 +1045,7 @@ export default function App(): JSX.Element {
                   ) : (
                     <PriceCheckSkeleton />
                   ))}
+                {view === 'craft' && <CraftPanel item={craftItem} />}
                 {features.regexTool && poeVersion !== null && settings && (
                   // Gate on poeVersion being resolved -- RegexTool's children read
                   // localStorage in their useState initializers, and those keys are

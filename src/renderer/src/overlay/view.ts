@@ -6,6 +6,7 @@ export type BuiltinView =
   | 'setup'
   | 'audit'
   | 'pricecheck'
+  | 'craft'
   | 'regex'
   | 'extras'
 

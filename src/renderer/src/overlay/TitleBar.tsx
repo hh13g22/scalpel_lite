@@ -1,4 +1,4 @@
-import { Setting, CloseSmall, ChartHistogram, Buy, AllApplication, Search } from '@icon-park/react'
+import { Setting, CloseSmall, ChartHistogram, Buy, AllApplication, Search, Tool } from '@icon-park/react'
 import type { HideableTabKey, OverlayData } from '@shared/types'
 import type { GameFeatures } from '@shared/game-features'
 import { getCurrencyIcons } from '../shared/icons'
@@ -14,6 +14,8 @@ interface TitleBarProps {
   poeVersion: 1 | 2 | null
   features: GameFeatures
   hasPriceCheckData: boolean
+  /** An item was copied: the Craft tab has something to show. */
+  craftAvailable?: boolean
   hiddenTabs: Set<HideableTabKey>
   hiddenPluginTabIds: Set<string>
   pluginTabs: Array<{ pluginId: string; label: string; icon: string }>
@@ -28,6 +30,7 @@ export function TitleBar({
   poeVersion,
   features,
   hasPriceCheckData,
+  craftAvailable = false,
   hiddenTabs,
   hiddenPluginTabIds,
   pluginTabs,
@@ -48,6 +51,7 @@ export function TitleBar({
     true, // search is always rendered
     Boolean(overlayData) && !hiddenTabs.has('item'),
     !hiddenTabs.has('pricecheck'),
+    craftAvailable,
     features.regexTool && !hiddenTabs.has('regex'),
   ].filter(Boolean).length
   const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
@@ -158,6 +162,19 @@ export function TitleBar({
               }}
             >
               <Buy size={16} {...IP} />
+            </button>
+          )}
+          {craftAvailable && (
+            <button
+              onClick={() => onSetView('craft')}
+              title={m.craft_tab()}
+              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
+              style={{
+                background: view === 'craft' ? 'var(--accent)' : undefined,
+                color: view === 'craft' ? '#171821' : undefined,
+              }}
+            >
+              <Tool size={16} {...IP} />
             </button>
           )}
           {features.regexTool && !hiddenTabs.has('regex') && (

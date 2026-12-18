@@ -50,6 +50,28 @@ describe('TitleBar', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('shows the Craft tab only once an item was copied, and opens the Craft view', () => {
+    const onSetView = vi.fn()
+    const props = {
+      view: 'no-item' as const,
+      overlayData: null,
+      poeVersion: 2 as const,
+      features: getGameFeatures(2),
+      hasPriceCheckData: false,
+      hiddenTabs: new Set<never>(),
+      hiddenPluginTabIds: new Set<string>(),
+      pluginTabs: [],
+      onSetView,
+      onClose: vi.fn(),
+      onMouseDown: vi.fn(),
+    }
+    const { rerender } = render(<TitleBar {...props} />)
+    expect(screen.queryByTitle('Craft')).toBeNull()
+    rerender(<TitleBar {...props} craftAvailable />)
+    fireEvent.click(screen.getByTitle('Craft'))
+    expect(onSetView).toHaveBeenCalledWith('craft')
+  })
+
   it('renders no overflow row when the plugin tabs fit in row one', () => {
     renderTitleBar(
       Array.from({ length: 3 }, (_, index) => ({
