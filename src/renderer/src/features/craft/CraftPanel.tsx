@@ -113,14 +113,19 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
 
       <div className="flex-1 overflow-y-auto">
         {r.picked.map((p) => {
-          const line = p.outcome.error ?? p.outcome.removal ?? p.outcome.info ?? p.outcome.note
-          if (!line) return null
+          const { error, removal, info, note } = p.outcome
+          if (!error && !removal && !info && !note) return null
           return (
-            <div
-              key={p.currency.id}
-              className={`px-[14px] pt-2 text-[11px] ${p.outcome.error || p.outcome.removal ? 'text-danger' : 'text-text-dim'}`}
-            >
-              <span className="font-semibold">{shortName(p.currency.name)}:</span> {line}
+            <div key={p.currency.id} className="px-[14px] pt-2 text-[11px]">
+              <span className="font-semibold text-text">{shortName(p.currency.name)}:</span>{' '}
+              {error ? (
+                <span className="text-danger">{error}</span>
+              ) : (
+                <>
+                  {removal && <span className="text-danger">{removal} </span>}
+                  <span className="text-text-dim">{[info, note].filter(Boolean).join(' ')}</span>
+                </>
+              )}
             </div>
           )
         })}
@@ -137,9 +142,11 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
           </section>
         )}
 
-        {r.sides.map((side) => (
-          <SideSection key={side.key} side={side} columns={columns} />
-        ))}
+        {r.sides
+          .filter((side) => side.slot.max > 0 || side.mods.length > 0)
+          .map((side) => (
+            <SideSection key={side.key} side={side} columns={columns} />
+          ))}
 
         {r.enchants.length > 0 && (
           <section className="px-[14px] py-2 border-b border-border">

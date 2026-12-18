@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { PoeItem } from '@shared/types'
 import rareCrossbow from '@shared/crafting/__fixtures__/rare-crossbow.txt?raw'
 import divineOrb from '@shared/crafting/__fixtures__/currency-divine.txt?raw'
+import uniqueBelt from '@shared/crafting/__fixtures__/unique-belt.txt?raw'
 import { CraftPanel } from './CraftPanel'
 
 const asItem = (text: string) => ({ originalItemText: text }) as PoeItem
@@ -47,6 +48,12 @@ describe('CraftPanel', () => {
       .join('\n')
     render(<CraftPanel item={asItem(simple)} />)
     expect(screen.getByText(/advanced copy \(Ctrl\+Alt\+C\)/)).toBeTruthy()
+  })
+
+  it('shows a unique without empty affix sections', () => {
+    render(<CraftPanel item={asItem(uniqueBelt)} />)
+    expect(screen.getByText('Unique modifiers')).toBeTruthy()
+    expect(document.querySelector('[data-side]')).toBeNull()
   })
 
   it('says currency cannot be crafted', () => {
