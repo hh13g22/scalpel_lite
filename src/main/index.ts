@@ -3,6 +3,7 @@ import { externalLinkUrl } from '@shared/external-link'
 import { regexRemotePadId } from '@shared/regex-remote-generators'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
 import { installProcessHealthLogging } from './process-health'
+import { installNavigationGuard } from './navigation-guard'
 
 // Prevent unhandled JS exceptions from crashing the native overlay thread
 // electron-overlay-window's tsfn_to_js_proxy calls napi_fatal_error if napi_call_function
@@ -27,6 +28,7 @@ if (!IS_E2E && !app.isPackaged && process.env.SCALPEL_USER_DATA_DIR) {
 
 installEarlyDiagnostics()
 installProcessHealthLogging(app, recordMainBreadcrumb)
+installNavigationGuard(app, shell)
 
 // Capture native aborts (the tsfn proxy calling napi_fatal_error, etc.) as local
 // minidumps under userData/Crashpad. A C-level abort never reaches the JS
