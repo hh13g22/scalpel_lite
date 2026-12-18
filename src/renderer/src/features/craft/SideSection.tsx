@@ -1,0 +1,110 @@
+import { type Chances, formatChance, tierShares } from '@shared/crafting/chances'
+import { type CraftSide, chanceLabel, tierSpan } from '@shared/crafting/craft-model'
+import type { CombinedFamily } from '@shared/crafting/currency'
+import { m } from '@shared/paraglide/messages.js'
+
+/** One chance column: the single set of chances, or one per picked currency. */
+export interface ChanceColumn {
+  label?: string
+  chances: Chances | null
+}
+
+const lines = (text: string) => text.split('\n')
+
+/** Every tier of the family with its level, then each tier's share within the family. */
+function familyTitle(f: CombinedFamily): string {
+  const tiers = f.tiers.map((t) => `T${t.tier}  lvl ${t.level}  ${t.text.replace(/\n/g, ' / ')}`)
+  const shares = tierShares(f)
+  const odds = shares.size
+    ? m.craft_tier_odds({
+        odds: f.tiers
+          .map((t) => `T${t.tier} ${shares.has(t.tier) ? formatChance(shares.get(t.tier)!) : '?'}`)
+          .join(' · '),
+      })
+    : ''
+  return [...tiers, odds].filter(Boolean).join('\n')
+}
+
+export function SideSection({ side, columns }: { side: CraftSide; columns: ChanceColumn[] }): JSX.Element {
+  const label = side.key === 'prefixes' ? m.craft_prefixes() : m.craft_suffixes()
+  const headed = columns.some((c) => c.label)
+  return (
+    <section data-side={side.key} className="px-[14px] py-2 border-b border-border">
+      <div className="flex items-baseline justify-between">
+        <span className="settings-section-title">{label}</span>
+        <span className="text-[11px] text-text-dim tabular-nums">
+          {side.slot.used}/{side.slot.max}
+        </span>
+      </div>
+
+      {side.mods.map(({ mod, index, fractured, removedBy, fractureChance }) => {
+        const removeChances = [...new Set((removedBy ?? []).flatMap((r) => (r.chance === undefined ? [] : [r.chance])))]
+        return (
+          <div key={index} className="flex items-start gap-2 py-[2px] text-[12px]">
+            <span className="w-[46px] shrink-0 text-text-dim text-[11px]">{mod.tier ? `T${mod.tier}` : ''}</span>
+            <span className={`flex-1 min-w-0 ${removedBy ? 'line-through decoration-danger' : ''} text-text`}>
+              {mod.lines.map((l) => (
+                <div key={l}>{l}</div>
+              ))}
+            </span>
+            {fractured && <span className="text-[10px] text-accent shrink-0">{m.craft_fractured()}</span>}
+            {removeChances.length > 0 && (
+              <span className="text-[11px] text-danger shrink-0 tabular-nums">
+                {m.craft_removed_by({ chance: removeChances.map(formatChance).join(' / ') })}
+              </span>
+            )}
+            {fractureChance !== undefined && (
+              <span className="text-[11px] text-accent shrink-0 tabular-nums">
+                {m.craft_fracture_chance({ chance: formatChance(fractureChance) })}
+              </span>
+            )}
+          </div>
+        )
+      })}
+
+      {side.showAdds && (
+        <>
+          <div className="flex items-end gap-2 mt-2 mb-[2px]">
+            <div className="flex-1 min-w-0">
+              <div
+                className={`text-[10px] uppercase tracking-[1px] font-bold ${side.destructive ? 'text-danger' : 'text-text-dim'}`}
+              >
+                {side.title}
+              </div>
+              {side.destructive && <div className="text-[10px] text-danger">{m.craft_destructive()}</div>}
+            </div>
+            {headed &&
+              columns.map((c) => (
+                <span
+                  key={c.label}
+                  data-testid="chance-header"
+                  className="w-[52px] shrink-0 text-right text-[10px] text-text-dim truncate"
+                >
+                  {c.label}
+                </span>
+              ))}
+          </div>
+          {side.adds.map((f) => (
+            <div
+              key={`${f.kind}:${f.type}`}
+              className="flex items-start gap-2 py-[2px] text-[12px] rounded hover:bg-bg-hover"
+              title={familyTitle(f)}
+            >
+              <span className="w-[46px] shrink-0 text-text-dim text-[11px]">{tierSpan(f.tiers)}</span>
+              <span className="flex-1 min-w-0 text-text">
+                {lines(f.tiers[0]?.text ?? f.type).map((l) => (
+                  <div key={l}>{l}</div>
+                ))}
+              </span>
+              {columns.map((c, i) => (
+                <span key={c.label ?? i} className="w-[52px] shrink-0 text-right text-accent tabular-nums">
+                  {c.chances ? chanceLabel(f, c.chances) : ''}
+                </span>
+              ))}
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  )
+}

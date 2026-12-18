@@ -81,7 +81,7 @@ export interface CraftSide {
   destructive: boolean
 }
 
-export type CraftFailure = 'not-an-item' | 'simple-copy' | 'unknown-base'
+export type CraftFailure = 'not-an-item' | 'not-craftable' | 'simple-copy' | 'unknown-base'
 
 export type CraftResult =
   | { ok: false; reason: CraftFailure }
@@ -114,6 +114,7 @@ export type CraftResult =
     }
 
 const SIDE = { prefixes: 'prefix', suffixes: 'suffix' } as const
+const CRAFTABLE_RARITIES = ['Normal', 'Magic', 'Rare', 'Unique']
 
 /** The grade picked for a currency, if it exists for this item (Reforging materials depend on it). */
 function gradeOf(id: CurrencyId, sel: CraftSelection, itemClass: string | undefined): Grade {
@@ -125,6 +126,8 @@ function gradeOf(id: CurrencyId, sel: CraftSelection, itemClass: string | undefi
 export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   const item = parseItem(text)
   if (!item) return { ok: false, reason: 'not-an-item' }
+  // Currency, gems, fragments…: no prefixes or suffixes to craft.
+  if (!CRAFTABLE_RARITIES.includes(item.rarity)) return { ok: false, reason: 'not-craftable' }
   if (isSimpleCopy(item)) return { ok: false, reason: 'simple-copy' }
   const data = modData
   const possible = possibleMods(item, data)
@@ -197,7 +200,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     return !item.corrupted && !item.sanctified && !item.mirrored && item.rarity !== 'Unique'
   }
   const titleOf = (side: ReturnType<typeof sideOf>): string => {
-    if (combined) return 'Picked currencies can add'
+    if (combined) return 'Can add'
     if (side.slot.used < side.slot.max) return 'Can roll'
     if (item.rarity === 'Normal') return 'Can roll after an upgrade (Transmutation or Alchemy Orb)'
     if (!canBeRare(item)) return 'Can roll after removing a mod (Orb of Annulment)'

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import rareCrossbow from './__fixtures__/rare-crossbow.txt?raw'
 import rareGloves from './__fixtures__/rare-gloves.txt?raw'
 import uniqueBelt from './__fixtures__/unique-belt.txt?raw'
+import divineOrb from './__fixtures__/currency-divine.txt?raw'
 import { buildCraft, type CraftResult, type CraftSelection, chanceLabel } from './craft-model'
 import { AVAILABLE_CURRENCIES, type CurrencyId } from './currency'
 import { familyKey } from './chances'
@@ -86,6 +87,10 @@ describe('buildCraft', () => {
   it('says unknown-base for a base the data lacks', () => {
     const text = rareCrossbow.replace('Desolate Crossbow', 'Imaginary Crossbow')
     expect(buildCraft(text, pick('exalted'))).toEqual({ ok: false, reason: 'unknown-base' })
+  })
+
+  it('says not-craftable for currency', () => {
+    expect(buildCraft(divineOrb, pick('exalted'))).toEqual({ ok: false, reason: 'not-craftable' })
   })
 
   it('says not-an-item for text that is not an item copy', () => {
