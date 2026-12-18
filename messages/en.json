@@ -1047,5 +1047,8 @@
   "craft_enchants": "Vaal Orb can add",
   "craft_essences": "Essences",
   "craft_omens": "Omens",
+  "craft_tips_show": "Show currency tips",
+  "craft_tips_hide": "Hide currency tips",
+  "craft_max_two": "Up to two currencies at a time: picking a third replaces the oldest.",
   "craft_currency_unusable": "{name}: {reason}"
 }

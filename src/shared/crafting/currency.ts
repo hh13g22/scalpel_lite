@@ -624,8 +624,8 @@ export function applyCurrency(
           suffixes: prefix ? null : pool.suffixes,
           minLevel: 0,
           note: prefix
-            ? 'Your Unrevealed Desecrated prefix becomes one of these at the Well of Souls: you pick one of the options offered.'
-            : 'Your Unrevealed Desecrated suffix becomes one of these at the Well of Souls: you pick one of the options offered.',
+            ? 'Your Unrevealed prefix becomes one of these at the Well of Souls (you pick from the options).'
+            : 'Your Unrevealed suffix becomes one of these at the Well of Souls (you pick from the options).',
         }
       }
       if (item.mods.some(isDesecrated)) return fail("Items with a Desecrated modifier can't be desecrated again.")
@@ -646,7 +646,7 @@ export function applyCurrency(
       if (!prefixes?.length && !suffixes?.length) return fail('No desecrated modifier fits these options.')
       const name = `${gradeDef(currency, grade)?.label ?? ''} ${bone.kind}`.trim()
       const notes = [
-        'Revealed at the Well of Souls: you pick one of the options offered (regular or Abyssal modifiers, marked ◆).',
+        'Revealed at the Well of Souls: you pick from the options (Abyssal ones marked ◆).',
         omen('Abyssal Echoes') ? 'Omen of Abyssal Echoes: you can reroll the options once.' : '',
         lord ? `Guaranteed ${lord} modifier (weapons and jewellery).` : '',
       ].filter(Boolean)
@@ -662,7 +662,7 @@ export function applyCurrency(
               return {
                 removable: mods,
                 removeChance: 1 / mods.length,
-                removal: `The item is full: removes one of your ${mods.length} modifiers at random first (${chance(mods.length)} each).`,
+                removal: `Item is full: first removes one of your ${mods.length} modifiers at random (${chance(mods.length)} each).`,
               }
             })()
           : {}
@@ -687,11 +687,11 @@ export function applyCurrency(
       if (fractured.length > 0) return failWith("Items with a Fractured modifier can't be marked.")
       const maxLevel = gradeDef(currency, grade)?.maxItemLevel
       if (maxLevel && (item.itemLevel ?? 0) > maxLevel) return failWith(`Only on items of level ${maxLevel} or less.`)
-      const reforgeNote = 'Reforge the item at the Reforging Bench to reveal the marks.'
+      const reforgeNote = 'Revealed at the Reforging Bench.'
 
       if (grade === 'upgrading') {
         if (removableAffixes().length === 0) return failWith('No modifier to mark.')
-        return only('Mark a modifier of your choice: reforging upgrades it by one tier instead of replacing it.', {
+        return only('Upgrades the modifier you mark by one tier.', {
           materials,
           note: reforgeNote,
         })
@@ -706,14 +706,9 @@ export function applyCurrency(
               ? 'Bloodforged modifiers need an item of level 65 or more.'
               : 'No Bloodforged modifier can roll on this item.',
           )
-        const notes = [
-          'Only one Bloodmark per item. Reforging turns it into one of these Bloodforged modifiers, Fractured.',
-          reforgeNote,
-        ]
+        const notes = ['One per item: becomes one of these Bloodforged modifiers, Fractured.', reforgeNote]
         if (slot === 'amulet')
-          notes.push(
-            "Both Bloodvials work on amulets: whether each has its own list isn't confirmed, so this is every Bloodforged modifier for amulets.",
-          )
+          notes.push('Both Bloodvials work on amulets: this lists every Bloodforged amulet modifier.')
         return {
           prefixes: null,
           suffixes,
@@ -739,8 +734,8 @@ export function applyCurrency(
         materials,
         destructive: true,
         removable: marked,
-        removal: 'Replaces the modifiers you choose with Forgemarks: as many as you like.',
-        note: `Reforging turns each Forgemark into a random Fractured modifier of the same kind (a prefix stays a prefix), from these. The marked modifier's family can come back too. ${reforgeNote}`,
+        removal: 'Replaces the modifiers you mark (any number) with Forgemarks.',
+        note: `Each becomes a random Fractured modifier of the same kind from these (the marked family can come back). ${reforgeNote}`,
       }
     }
     case 'alch':

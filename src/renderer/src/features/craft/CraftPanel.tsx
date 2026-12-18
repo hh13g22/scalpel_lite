@@ -7,7 +7,8 @@ import { RARITY_COLORS } from '@shared/rarity-colors'
 import type { PoeItem } from '@shared/types'
 import { CurrencyBar, iconOf, shortName } from './CurrencyBar'
 import { type ChanceColumn, SideSection } from './SideSection'
-import { useCraftSelection } from './use-craft-selection'
+import { usePersistedJSON } from '../regex/mapmods-helpers'
+import { MAX_PICKED, useCraftSelection } from './use-craft-selection'
 
 type Ok = Extract<CraftResult, { ok: true }>
 
@@ -60,6 +61,7 @@ function Message({ title, body }: { title: string; body?: string }): JSX.Element
 
 export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
   const [stored, setStored] = useCraftSelection()
+  const [tips, setTips] = usePersistedJSON<boolean>('craft:tips', true, (v) => v !== false)
   const [omens, setOmens] = useState<string[]>([])
   const text = item?.originalItemText
   // Omens are used up: each item starts without.
@@ -83,8 +85,27 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
   const r = result
   const picked = r.picked.map((p) => p.currency.id)
   const grades = Object.fromEntries(r.picked.map((p) => [p.currency.id, p.grade])) as Partial<Record<CurrencyId, Grade>>
+  // Two at most: a third pick replaces the oldest.
   const toggle = (id: CurrencyId) =>
-    setStored((s) => ({ ...s, currencies: picked.includes(id) ? picked.filter((c) => c !== id) : [...picked, id] }))
+    setStored((s) => ({
+      ...s,
+      currencies: picked.includes(id) ? picked.filter((c) => c !== id) : [...picked, id].slice(-MAX_PICKED),
+    }))
+  // Tips on: what each currency will do. Tips off: only why one can't be used.
+  const tipLines = r.picked.flatMap((p) => {
+    const { error, removal, info, note, bone, materials } = p.outcome
+    if (!tips && !error) return []
+    if (!error && !removal && !info && !note && !bone && !materials?.length) return []
+    const uses = (bone ? [bone] : (materials ?? [])).map((u) => u.name).join(' or ')
+    return [
+      {
+        p,
+        uses: tips ? uses : '',
+        danger: error ?? (tips ? removal : undefined),
+        text: tips && !error ? [info, note].filter(Boolean).join(' ') : '',
+      },
+    ]
+  })
   const columns = columnsOf(r)
   const rarityColor = RARITY_COLORS[r.item.rarity] ?? 'var(--text)'
   const title = r.item.name ?? r.item.baseType
@@ -93,16 +114,32 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
     <div className="flex flex-col flex-1 min-h-0 bg-bg">
       <div
         data-testid="craft-header"
-        className="bg-bg-card border-b border-border px-[14px] py-[10px]"
+        className="bg-bg-card border-b border-border px-[14px] py-[10px] flex items-start gap-2"
         style={{ borderLeft: `3px solid ${rarityColor}`, color: rarityColor }}
       >
-        <div className="font-bold text-sm truncate">{title}</div>
-        {r.baseName !== title && <div className="text-[12px] truncate">{r.baseName}</div>}
-        <div className="text-text-dim text-[11px] flex gap-2">
-          <span>{r.item.rarity}</span>
-          {r.item.itemLevel !== undefined && <span>iLvl {r.item.itemLevel}</span>}
-          {r.item.corrupted && <span className="text-danger">Corrupted</span>}
+        <div className="flex-1 min-w-0">
+          <div className="font-bold text-sm truncate">{title}</div>
+          {r.baseName !== title && <div className="text-[12px] truncate">{r.baseName}</div>}
+          <div className="text-text-dim text-[11px] flex gap-2">
+            <span>{r.item.rarity}</span>
+            {r.item.itemLevel !== undefined && <span>iLvl {r.item.itemLevel}</span>}
+            {r.item.corrupted && <span className="text-danger">Corrupted</span>}
+          </div>
         </div>
+        <button
+          type="button"
+          aria-pressed={tips}
+          title={tips ? m.craft_tips_hide() : m.craft_tips_show()}
+          onClick={() => setTips(!tips)}
+          className="shrink-0 w-[22px] h-[22px] rounded-full text-[11px] font-bold leading-none focus-visible:ring-2 focus-visible:ring-accent"
+          style={{
+            background: tips ? 'color-mix(in srgb, var(--accent) 13%, transparent)' : 'rgba(0,0,0,0.25)',
+            border: tips ? '2px solid color-mix(in srgb, var(--accent) 55%, transparent)' : '2px solid var(--border)',
+            color: tips ? 'var(--accent)' : 'var(--text-dim)',
+          }}
+        >
+          ?
+        </button>
       </div>
 
       <CurrencyBar
@@ -117,53 +154,33 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
       />
 
       <div className="flex-1 overflow-y-auto">
-        {r.picked.length > 0 && (
-          <div className="px-[14px] py-2 flex flex-col gap-1 border-b border-border">
-            {r.picked.map((p) => {
-              const { error, removal, info, note, bone, materials } = p.outcome
-              const uses = bone ? [bone] : (materials ?? [])
-              return (
-                <div key={p.currency.id} data-testid="picked-currency" className="flex items-start gap-2 text-[11px]">
-                  <img
-                    src={iconOf(p.currency, r.itemClass)}
-                    alt=""
-                    className="shrink-0"
-                    style={{ width: 16, height: 16 }}
-                  />
-                  <div className="min-w-0">
-                    <span className="font-semibold text-text">{p.currency.name}</span>{' '}
-                    {uses.length > 0 && (
-                      <span data-testid="uses-material" className="text-text-dim">
-                        {'('}
-                        {uses.map((u, i) => (
-                          <span key={u.name}>
-                            {i > 0 && ' or '}
-                            <img
-                              src={u.icon}
-                              alt=""
-                              className="inline align-[-3px]"
-                              style={{ width: 14, height: 14 }}
-                            />{' '}
-                            <span className="text-text">{u.name}</span>
-                          </span>
-                        ))}
-                        {')'}{' '}
-                      </span>
-                    )}
-                    {error ? (
-                      <span className="text-danger">{error}</span>
-                    ) : (
-                      <>
-                        {removal && <span className="text-danger">{removal} </span>}
-                        <span className="text-text-dim">
-                          {[info, note].filter(Boolean).join(' ') || (!removal && p.currency.effect)}
-                        </span>
-                      </>
-                    )}
-                  </div>
+        {tipLines.length > 0 && (
+          <div data-testid="craft-tips" className="px-[14px] py-[6px] flex flex-col gap-[3px] border-b border-border">
+            {tipLines.map(({ p, uses, text, danger }) => (
+              <div
+                key={p.currency.id}
+                data-testid="picked-currency"
+                className="flex items-start gap-[6px] text-[11px] leading-[1.35]"
+              >
+                <img
+                  src={iconOf(p.currency, r.itemClass)}
+                  alt=""
+                  className="shrink-0 mt-[1px]"
+                  style={{ width: 14, height: 14 }}
+                />
+                <div className="min-w-0">
+                  <span className="font-semibold text-text">{shortName(p.currency.name)}</span>
+                  {uses && (
+                    <span data-testid="uses-material" className="text-text-dim">
+                      {' · '}
+                      {uses}
+                    </span>
+                  )}
+                  {danger && <span className="text-danger"> {danger}</span>}
+                  {text && <span className="text-text-dim"> {text}</span>}
                 </div>
-              )
-            })}
+              </div>
+            ))}
           </div>
         )}
         {r.noneApplies && <Message title={m.craft_none_applies()} />}

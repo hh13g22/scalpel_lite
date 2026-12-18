@@ -23,35 +23,41 @@ export const shortName = (name: string) =>
 
 export const iconOf = (c: CurrencyDef, itemClass?: string) => (c.id === 'reforge' && reforgeIcon(itemClass)) || c.icon
 
-/** A currency as its icon only (the name is in the hover text and for screen readers),
- *  with FilterChip's on/off/disabled look. Falls back to the short name when the
- *  icon can't load (offline). */
-function CurrencyButton({
-  currency,
+/** A currency, material or omen as its icon only (the name is in the hover text and for
+ *  screen readers), with FilterChip's on/off/disabled look. Falls back to the short name
+ *  when the icon can't load (offline). */
+function IconButton({
+  name,
   icon,
   active,
-  disabled,
+  disabled = false,
   title,
+  small = false,
   onClick,
 }: {
-  currency: CurrencyDef
+  name: string
   icon: string
   active: boolean
-  disabled: boolean
+  disabled?: boolean
   title: string
+  small?: boolean
   onClick: () => void
 }): JSX.Element {
   const [broken, setBroken] = useState(false)
+  const box = small ? 28 : 34
+  const img = small ? 20 : 26
   return (
     <button
       type="button"
-      aria-label={currency.name}
+      aria-label={name}
       aria-pressed={active}
       title={title}
       aria-disabled={disabled || undefined}
       onClick={disabled ? undefined : onClick}
-      className="relative flex items-center justify-center min-w-[34px] h-[34px] px-[2px] rounded-lg select-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="relative flex items-center justify-center px-[2px] rounded-lg select-none focus-visible:ring-2 focus-visible:ring-accent"
       style={{
+        minWidth: box,
+        height: box,
         cursor: disabled ? 'default' : 'pointer',
         background: active ? 'color-mix(in srgb, var(--accent) 13%, transparent)' : 'rgba(0,0,0,0.25)',
         border: active ? '2px solid color-mix(in srgb, var(--accent) 55%, transparent)' : '2px solid var(--border)',
@@ -60,17 +66,41 @@ function CurrencyButton({
       }}
     >
       {broken ? (
-        <span className="text-[10px] font-semibold text-text-dim px-1">{shortName(currency.name)}</span>
+        <span className="text-[10px] font-semibold text-text-dim px-1">{shortName(name)}</span>
       ) : (
         <img
           src={icon}
           alt=""
           draggable={false}
           onError={() => setBroken(true)}
-          style={{ width: 26, height: 26, objectFit: 'contain' }}
+          style={{ width: img, height: img, objectFit: 'contain' }}
         />
       )}
     </button>
+  )
+}
+
+/** An omen or material: just its icon until picked, then icon and name, so only what's
+ *  in use takes room. */
+function Pickable({
+  name,
+  label,
+  icon,
+  active,
+  title,
+  onClick,
+}: {
+  name: string
+  label: string
+  icon: string
+  active: boolean
+  title: string
+  onClick: () => void
+}): JSX.Element {
+  return active ? (
+    <FilterChip label={label} icon={icon} active title={title} onClick={onClick} />
+  ) : (
+    <IconButton name={name} icon={icon} active={false} small title={title} onClick={onClick} />
   )
 }
 
@@ -109,16 +139,18 @@ export function CurrencyBar({
     <div className="px-[14px] py-2 border-b border-border flex flex-col gap-[6px]">
       <div className="flex flex-wrap gap-1">
         {AVAILABLE_CURRENCIES.map((c) => (
-          <CurrencyButton
+          <IconButton
             key={c.id}
-            currency={c}
+            name={c.name}
             icon={iconOf(c, itemClass)}
             active={picked.includes(c.id)}
             disabled={!!errors[c.id] && !picked.includes(c.id)}
             title={
               errors[c.id]
                 ? m.craft_currency_unusable({ name: c.name, reason: errors[c.id]! })
-                : `${c.name}\n${c.effect}`
+                : [c.name, c.effect, !picked.includes(c.id) && picked.length >= 2 ? m.craft_max_two() : '']
+                    .filter(Boolean)
+                    .join('\n')
             }
             onClick={() => onToggle(c.id)}
           />
@@ -129,17 +161,31 @@ export function CurrencyBar({
         if (options.length < 2) return null
         return (
           <div key={c.id} className="flex flex-wrap items-center gap-1">
-            <span className="text-[10px] text-text-dim w-[72px] truncate">{shortName(c.name)}</span>
+            <span className="text-[10px] text-text-dim w-[64px] truncate">{shortName(c.name)}</span>
             {options.map((g) => {
               // Reforging: name the grade by the material for this item (Crimson Iron, Bloodvial of Komaki…).
               const mats = c.id === 'reforge' ? reforgeMaterials(itemClass, g.id) : []
+              const active = grades[c.id] === g.id
+              if (mats.length) {
+                const label = mats.map((x) => x.name).join(' / ')
+                return (
+                  <Pickable
+                    key={g.id}
+                    name={label}
+                    label={label}
+                    icon={mats[0].icon}
+                    active={active}
+                    title={[label, g.label, gradeTitle(g)].filter(Boolean).join('\n')}
+                    onClick={() => onGrade(c.id, g.id)}
+                  />
+                )
+              }
               return (
                 <FilterChip
                   key={g.id}
-                  label={mats.length ? mats.map((x) => x.name).join(' / ') : g.label}
-                  icon={mats[0]?.icon}
-                  active={grades[c.id] === g.id}
-                  title={[mats.length ? g.label : '', gradeTitle(g)].filter(Boolean).join('\n') || undefined}
+                  label={g.label}
+                  active={active}
+                  title={gradeTitle(g) || undefined}
                   onClick={() => onGrade(c.id, g.id)}
                 />
               )
@@ -149,12 +195,13 @@ export function CurrencyBar({
       })}
       {pickedDefs.some((c) => omensFor(c.id, itemClass).length) && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[10px] text-text-dim w-[72px]">{m.craft_omens()}</span>
+          <span className="text-[10px] text-text-dim w-[64px]">{m.craft_omens()}</span>
           {pickedDefs
             .flatMap((c) => omensFor(c.id, itemClass))
             .map((o) => (
-              <FilterChip
+              <Pickable
                 key={o.name}
+                name={o.name}
                 label={o.name.replace(/^Omen of (the )?/, '')}
                 icon={o.icon}
                 active={omens.includes(o.name)}

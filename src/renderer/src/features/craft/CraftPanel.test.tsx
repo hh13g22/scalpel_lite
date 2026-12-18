@@ -66,11 +66,42 @@ describe('CraftPanel', () => {
     expect(screen.getByTestId('craft-header').style.color).toBe('rgb(255, 255, 119)')
   })
 
-  it('shows currencies as icons named for screen readers, with the picked one spelled out', () => {
+  it('shows currencies as icons named for screen readers', () => {
     render(<CraftPanel item={asItem(rareCrossbow)} />)
     const exalted = screen.getByRole('button', { name: 'Exalted Orb', pressed: true })
     expect(exalted.textContent).toBe('')
-    expect(screen.getByTestId('picked-currency').textContent).toContain('Exalted Orb')
+  })
+
+  it('keeps two currencies at most, replacing the oldest', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chaos Orb' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Orb of Annulment' }))
+    const pressed = screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label'))
+    expect(pressed).toContain('Chaos Orb')
+    expect(pressed).toContain('Orb of Annulment')
+    expect(pressed).not.toContain('Exalted Orb')
+  })
+
+  it('hides the currency tips on request and remembers it', () => {
+    const { unmount } = render(<CraftPanel item={asItem(rareCrossbow)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Chaos Orb' }))
+    expect(screen.getByTestId('craft-tips').textContent).toMatch(/Removes one of your 4 modifiers/)
+    fireEvent.click(screen.getByTitle('Hide currency tips'))
+    expect(screen.queryByTestId('craft-tips')).toBeNull()
+    unmount()
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    expect(screen.queryByTestId('craft-tips')).toBeNull()
+    expect(screen.getByTitle('Show currency tips')).toBeTruthy()
+  })
+
+  it('shows omens and materials as icons until picked', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    const omen = screen.getByRole('button', { name: 'Omen of Greater Exaltation' })
+    expect(omen.textContent).toBe('')
+    fireEvent.click(omen)
+    expect(screen.getByRole('button', { name: /Greater Exaltation/, pressed: true }).textContent).toContain(
+      'Greater Exaltation',
+    )
   })
 
   it('keeps unusable currencies hoverable but ignores clicks', () => {
