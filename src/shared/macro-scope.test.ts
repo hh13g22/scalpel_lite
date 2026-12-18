@@ -52,7 +52,6 @@ describe('appMacroScope', () => {
       'pasteRegex',
       'useSavedRegex',
       'closeOverlay',
-      'toggleWhiteboard',
     ]
     for (const id of bothActions) {
       expect(appMacroScope(id)).toBe('both')

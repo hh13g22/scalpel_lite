@@ -17,14 +17,9 @@ import { FilterChip } from '../../components/primitives/FilterChip'
 import { SavedPresetsGrid } from './SavedPresetsGrid'
 import { duplicatePreset } from './duplicate-preset'
 import { InfoChip } from '../../shared/InfoChip'
-import { MapsGenerator } from './MapsGenerator'
 import { CustomGenerator } from './CustomGenerator'
-import { FlaskGenerator } from './FlaskGenerator'
-import { ItemsGenerator } from './ItemsGenerator'
-import { BeastsGenerator } from './BeastsGenerator'
 import { WaystonesGenerator } from './WaystonesGenerator'
 import { VendorGenerator } from './VendorGenerator'
-import { VendorPoe1Generator } from './VendorPoe1Generator'
 import { TabletGenerator } from './TabletGenerator'
 import { RelicGenerator } from './RelicGenerator'
 import { usePoeVersion } from '../../shared/poe-version-context'
@@ -51,17 +46,7 @@ interface Props {
  *       of these lists to avoid bundling this component tree; it silently omits
  *       any generator missing from that copy)
  *  The registry drives the tab strip, localStorage key, and preset scoping.
- *  Generator availability is per-game: PoE1 uses Maps + Vendor + Flasks + Custom;
- *  PoE2 uses Waystones + Tablet + Vendor + Relic + Custom. */
-const GENERATORS_POE1 = [
-  { key: 'maps', label: () => m.regex_tab_maps() },
-  { key: 'vendor', label: () => m.regex_tab_vendor() },
-  { key: 'flasks', label: () => m.regex_tab_flasks() },
-  { key: 'items', label: () => m.regex_tab_items() },
-  { key: 'beasts', label: () => m.regex_tab_beasts() },
-  { key: 'custom', label: () => m.regex_tab_custom() },
-] as const
-
+ *  PoE2-only build: Waystones + Tablet + Vendor + Relic + Custom. */
 const GENERATORS_POE2 = [
   { key: 'waystones', label: () => m.regex_tab_waystones() },
   { key: 'tablet', label: () => m.regex_tab_tablet() },
@@ -87,7 +72,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
           : 'en'
       : 'en'
   const maxLength = poeRegexMaxLength(poeVersion)
-  const GENERATORS = poeVersion === 2 ? GENERATORS_POE2 : GENERATORS_POE1
+  const GENERATORS = GENERATORS_POE2
   const defaultGenerator = GENERATORS[0].key as GeneratorKey
 
   const [generator, _setGenerator] = useState<GeneratorKey>(() =>
@@ -135,10 +120,6 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     return `Custom Regex ${n}`
   }
 
-  const mapsRef = useRef<GeneratorHandle>(null)
-  const flasksRef = useRef<GeneratorHandle>(null)
-  const itemsRef = useRef<GeneratorHandle>(null)
-  const beastsRef = useRef<GeneratorHandle>(null)
   const customRef = useRef<GeneratorHandle>(null)
   const waystonesRef = useRef<GeneratorHandle>(null)
   const tabletRef = useRef<GeneratorHandle>(null)
@@ -146,14 +127,6 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   const relicRef = useRef<GeneratorHandle>(null)
   const refForGenerator = (g: GeneratorKey): React.RefObject<GeneratorHandle> => {
     switch (g) {
-      case 'maps':
-        return mapsRef
-      case 'flasks':
-        return flasksRef
-      case 'items':
-        return itemsRef
-      case 'beasts':
-        return beastsRef
       case 'waystones':
         return waystonesRef
       case 'tablet':
@@ -162,7 +135,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
         return vendorRef
       case 'relic':
         return relicRef
-      case 'custom':
+      default:
         return customRef
     }
   }
@@ -518,27 +491,15 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   // slots and a forwardRef for preset save/load coordination.
   const renderActiveGenerator = (): JSX.Element => {
     switch (generator) {
-      case 'maps':
-        return <MapsGenerator ref={mapsRef} {...sharedProps} />
-      case 'flasks':
-        return <FlaskGenerator ref={flasksRef} {...sharedProps} />
-      case 'items':
-        return <ItemsGenerator ref={itemsRef} {...sharedProps} />
-      case 'beasts':
-        return <BeastsGenerator ref={beastsRef} {...sharedProps} />
       case 'waystones':
         return <WaystonesGenerator ref={waystonesRef} {...sharedProps} />
       case 'tablet':
         return <TabletGenerator ref={tabletRef} {...sharedProps} />
       case 'vendor':
-        return poeVersion === 2 ? (
-          <VendorGenerator ref={vendorRef} {...sharedProps} />
-        ) : (
-          <VendorPoe1Generator ref={vendorRef} {...sharedProps} />
-        )
+        return <VendorGenerator ref={vendorRef} {...sharedProps} />
       case 'relic':
         return <RelicGenerator ref={relicRef} {...sharedProps} />
-      case 'custom':
+      default:
         return <CustomGenerator ref={customRef} {...sharedProps} />
     }
   }

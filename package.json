@@ -27,7 +27,6 @@
     "sync-league": "node scripts/sync-league-data.js && node scripts/sync-div-map-drops.js",
     "sync-div-map-drops": "node scripts/sync-div-map-drops.js",
     "sync-dust": "node scripts/sync-dust-values.js",
-    "sync-stream-keystones": "node scripts/sync-stream-keystones.js",
     "sync-icons": "npm --prefix packages/item-data run sync:poe1 --",
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:linux": "npm run build && electron-builder --linux AppImage --x64",
@@ -45,8 +44,7 @@
     "build-storybook": "storybook build",
     "prepare": "husky",
     "test:item-data": "npm --prefix packages/item-data test && npm --prefix packages/item-data run validate",
-    "verify:item-data": "node scripts/verify-item-data.mjs",
-    "capture:stream-fixtures": "node scripts/capture-stream-fixtures.mjs"
+    "verify:item-data": "node scripts/verify-item-data.mjs"
   },
   "dependencies": {
     "@coooookies/windows-smtc-monitor": "^1.0.12",
@@ -54,8 +52,6 @@
     "electron-overlay-window": "github:scalpelpoe/electron-overlay-window#c78dc44651cac99c462eefa5654a628c545e07ba",
     "electron-store": "^8.2.0",
     "koffi": "^3.1.6",
-    "konva": "^9.3.22",
-    "react-konva": "^18.2.14",
     "react-sortablejs": "^6.1.4",
     "sortablejs": "^1.15.7",
     "uiohook-napi": "^1.5.4",
@@ -69,7 +65,6 @@
     "@inlang/paraglide-js": "^2.18.2",
     "@playwright/test": "^1.60.0",
     "@scalpel/platform": "file:packages/platform",
-    "@scalpel/stream-contract": "file:packages/stream-contract",
     "@storybook/react-vite": "^10.3.6",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

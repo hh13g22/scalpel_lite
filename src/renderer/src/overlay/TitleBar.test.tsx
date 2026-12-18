@@ -39,9 +39,9 @@ describe('TitleBar', () => {
     )
 
     const overflow = screen.getByRole('navigation', { name: 'Plugin tabs' })
-    expect(within(overflow).getAllByRole('button')).toHaveLength(9)
-    expect(within(overflow).queryByTitle('Plugin 3')).toBeNull()
-    expect(within(overflow).getByTitle('Plugin 4')).toBeInTheDocument()
+    expect(within(overflow).getAllByRole('button')).toHaveLength(7)
+    expect(within(overflow).queryByTitle('Plugin 5')).toBeNull()
+    expect(within(overflow).getByTitle('Plugin 6')).toBeInTheDocument()
 
     const close = screen.getByRole('button', { name: 'Close' })
     expect(overflow).not.toContainElement(close)

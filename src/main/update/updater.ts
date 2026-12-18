@@ -31,6 +31,9 @@ const DEV_FAKE_VERSION = '99.99.99'
 // packaged ASAR over the working source tree. Matches the inline check pattern
 // used in app-window.ts, overlay.ts, and index.ts.
 const IS_DEV = !!process.env.ELECTRON_RENDERER_URL
+// This build carries local changes: never download or apply an upstream release
+// (it would overwrite them). Checks still run so the "update available" notice shows.
+const MANUAL_UPDATES_ONLY = true
 
 let targetWindows: (() => BrowserWindow | null)[] = []
 let installDir: string = ''
@@ -446,7 +449,7 @@ ipcMain.handle('get-update-state', () => ({
 
 ipcMain.handle('download-update', async () => {
   // Linux keeps release notifications, but updates through AppImage replacement or a package manager.
-  if (IS_DEV || process.platform === 'linux') return
+  if (IS_DEV || MANUAL_UPDATES_ONLY || process.platform === 'linux') return
   if (!pendingRemote) return
 
   const local = readLocalManifest()
@@ -489,7 +492,7 @@ function unpackedNeedsReplacing(destDir: string, pendingManifestPath: string): b
 }
 
 ipcMain.handle('install-update', () => {
-  if (IS_DEV || process.platform === 'linux') return
+  if (IS_DEV || MANUAL_UPDATES_ONLY || process.platform === 'linux') return
   const stagingDir = getStagingDir()
   const asarNew = join(stagingDir, 'app.asar.new')
   const electronZip = join(stagingDir, 'electron.zip')

@@ -1,5 +1,5 @@
-import { ninjaItemText } from '../stream/ninja-item-text'
-import { NinjaItemDataSchema } from '../stream/sources/ninja-types'
+import { ninjaItemText } from './ninja-item-text'
+import { NinjaItemDataSchema } from './ninja-types'
 import { modEntryCategory, modEntryText, type FetchEntry, type FetchItemMod, type ModCategory } from './trade'
 
 type FetchItem = NonNullable<FetchEntry['item']>

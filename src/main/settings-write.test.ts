@@ -39,10 +39,6 @@ vi.mock('./overlay', () => ({
   setCloseOnClickOutside: vi.fn(),
 }))
 
-vi.mock('./whiteboard', () => ({
-  getWhiteboardOverlay: vi.fn(() => null),
-}))
-
 vi.mock('./app-macros', () => ({
   withPluginHotkeys: vi.fn((value) => value),
 }))
@@ -67,7 +63,6 @@ vi.mock('./hotkeys', () => ({
   setChatCommands: vi.fn(),
   setHotkey: vi.fn(),
   setPriceCheckHotkey: vi.fn(),
-  setStashScrollEnabled: vi.fn(),
 }))
 
 vi.mock('./online-sync', () => ({

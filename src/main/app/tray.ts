@@ -2,10 +2,9 @@ import { app, Tray, Menu, nativeImage } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type Store from 'electron-store'
-import type { AppSettings, GameVariant } from '@shared/types'
+import type { AppSettings } from '@shared/types'
 import { m } from '@shared/paraglide/messages.js'
 import { PROFILE_VERSION_KEY } from '../profiles/profile-settings'
-import { getGameSwitchCoordinator } from '../experimental'
 import { createAndOpenBugReport, recordMainDiagnostic } from '../diagnostics'
 
 function resolveAppIconPath(iconExt: 'icon.ico' | 'icon.png'): string | null {
@@ -46,14 +45,9 @@ function buildMenu(): Menu {
   if (!currentDeps) return new Menu()
   const { store, showAppWindow } = currentDeps
   const current = store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1
-  const other: GameVariant = current === 1 ? 2 : 1
 
   return Menu.buildFromTemplate([
     { label: m.tray_current_game({ game: current }), enabled: false },
-    {
-      label: m.tray_switch_game({ game: other }),
-      click: () => getGameSwitchCoordinator(store).requestGameSwitch(store, other),
-    },
     { type: 'separator' },
     {
       label: m.tray_settings(),

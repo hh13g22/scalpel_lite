@@ -115,10 +115,7 @@ export function ProfileManagerTab({
     await reloadProfiles()
   }
 
-  const groups: Array<{ variant: GameVariant; label: string }> = [
-    { variant: 1, label: 'Path of Exile 1' },
-    { variant: 2, label: 'Path of Exile 2' },
-  ]
+  const groups: Array<{ variant: GameVariant; label: string }> = [{ variant: 2, label: 'Path of Exile 2' }]
 
   return (
     <>

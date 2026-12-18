@@ -42,7 +42,6 @@ function settings(input: Partial<RuntimeSettings> = {}): RuntimeSettings {
     tradeAffixesPrechecked: 'default',
     chatCommands: [],
     appMacros: [],
-    stashScrollEnabled: false,
     regexPresetsPoe1: [],
     regexPresetsPoe2: [],
     leaguesPoe1: [],
@@ -85,7 +84,7 @@ describe('ProfileManagerTab', () => {
   })
 
   it('opens an inline rename editor and saves the new profile name', async () => {
-    const profiles = [profile({ id: 'poe1', name: 'Atlas Mapper', gameVariant: 1, active: true })]
+    const profiles = [profile({ id: 'mapper', name: 'Atlas Mapper', gameVariant: 2, active: true })]
     installApi(profiles)
 
     render(<ProfileManagerTab settings={settings()} onSettingsChange={vi.fn()} onEditProfile={vi.fn()} />)
@@ -97,12 +96,12 @@ describe('ProfileManagerTab', () => {
     fireEvent.change(input, { target: { value: 'Boss Rush' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
 
-    await waitFor(() => expect(window.api.renameProfile).toHaveBeenCalledWith('poe1', 'Boss Rush'))
+    await waitFor(() => expect(window.api.renameProfile).toHaveBeenCalledWith('mapper', 'Boss Rush'))
     expect(await screen.findByText('Boss Rush')).toBeInTheDocument()
   })
 
   it('validates empty draft names before saving', async () => {
-    const profiles = [profile({ id: 'poe1', name: 'Atlas Mapper', gameVariant: 1, active: true })]
+    const profiles = [profile({ id: 'mapper', name: 'Atlas Mapper', gameVariant: 2, active: true })]
     installApi(profiles)
 
     render(<ProfileManagerTab settings={settings()} onSettingsChange={vi.fn()} onEditProfile={vi.fn()} />)
@@ -116,14 +115,14 @@ describe('ProfileManagerTab', () => {
     expect(window.api.renameProfile).not.toHaveBeenCalled()
   })
 
-  it('labels a profile for the other game as a plain switch, without a restart', async () => {
+  it('labels an inactive profile as a plain switch, without a restart', async () => {
     const profiles = [
-      profile({ id: 'poe1', name: 'PoE1 mapper', gameVariant: 1, active: true }),
+      profile({ id: 'boss', name: 'Boss rusher', gameVariant: 2, active: true }),
       profile({ id: 'poe2', name: 'PoE2 mapper', gameVariant: 2 }),
     ]
     installApi(profiles)
 
-    render(<ProfileManagerTab settings={settings()} onSettingsChange={vi.fn()} onEditProfile={vi.fn()} />)
+    render(<ProfileManagerTab settings={settings({ poeVersion: 2, activeProfileId: 'boss' })} onSettingsChange={vi.fn()} onEditProfile={vi.fn()} />)
 
     await screen.findByText('PoE2 mapper')
     expect(screen.getByRole('button', { name: 'Switch' })).toBeInTheDocument()
@@ -162,7 +161,7 @@ describe('ProfileManagerTab', () => {
   })
 
   it('delegates Edit clicks to the app-level route handler', async () => {
-    const profiles = [profile({ id: 'poe1', name: 'Atlas Mapper', gameVariant: 1, active: true })]
+    const profiles = [profile({ id: 'mapper', name: 'Atlas Mapper', gameVariant: 2, active: true })]
     installApi(profiles)
     const onEditProfile = vi.fn()
 

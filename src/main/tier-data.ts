@@ -45,10 +45,8 @@ export function applyRemoteTierData(data: unknown): void {
 /** Load the active game's bundled dataset (offline floor), then any cached
  *  userData override. Call once after the game version is known. */
 export async function loadTierData(version: 1 | 2): Promise<void> {
-  const bundled =
-    version === 1
-      ? (await import('@shared/data/tiers/tiers-poe1.json')).default
-      : (await import('@shared/data/tiers/tiers-poe2.json')).default
+  // PoE2-only build: the PoE1 dataset is not bundled.
+  const bundled = (await import('@shared/data/tiers/tiers-poe2.json')).default
   applyRemoteTierData(bundled)
   try {
     const cached = await fs.readFile(cachePath(version), 'utf8')

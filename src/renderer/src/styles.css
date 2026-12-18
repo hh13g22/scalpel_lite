@@ -113,9 +113,7 @@ button.btn-bounce:active {
   transform: scale(1.18);
 }
 
-/* Ghost variant: no idle bg, opaque hover/selected. Used for the whiteboard
- * toolbar's tool buttons, where the toolbar pill itself provides the surface
- * and tool buttons should melt into it until interacted with. */
+/* Ghost variant: no idle bg, opaque hover/selected. */
 button.btn-ghost {
   background: transparent;
 }
@@ -337,24 +335,6 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 /* ─── Animations (outside layers, always available) ──────────────────────────── */
-
-/* Whiteboard FigJam-style pop-in for contextual pills and dialogs. */
-@keyframes wb-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-.wb-pop-in {
-  animation: wb-pop-in 220ms cubic-bezier(0.2, 1.2, 0.4, 1);
-}
-.wb-spring {
-  transition-timing-function: cubic-bezier(0.2, 1.4, 0.4, 1);
-}
 
 /* Toolbar entrance: snappy bounce-and-scale, Apple-style spring. The
  * cubic-bezier overshoots past scale(1) and translateY(0) before settling,

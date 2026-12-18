@@ -95,11 +95,3 @@ export function refreshLeagues(force = false): Promise<{
 }> {
   return window.api.refreshLeagues(force)
 }
-
-export function onGameSwitchPrompt(cb: (target: 1 | 2) => void): () => void {
-  return window.api.onGameSwitchPrompt(cb)
-}
-
-export function respondGameSwitch(choice: 'restart' | 'cancel'): void {
-  window.api.respondGameSwitch(choice)
-}

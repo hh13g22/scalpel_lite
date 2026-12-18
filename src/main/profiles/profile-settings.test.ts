@@ -401,7 +401,7 @@ describe('profile-settings', () => {
   it('returns default tradePriceOption when no profile is active', () => {
     const store = makeStore({ [ACTIVE_PROFILE_ID_KEY]: '' })
 
-    expect(getProfileBackedSetting(store, 'tradePriceOption')).toBe('chaos_divine')
+    expect(getProfileBackedSetting(store, 'tradePriceOption')).toBe('exalted_divine')
   })
 
   it('returns default cheatSheets when no profile is active', () => {

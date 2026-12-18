@@ -23,7 +23,6 @@ import type {
   RuntimeSettings,
   Zone,
 } from '@shared/types'
-import type { BoardLibrary, BoardSnapshot, BoardState } from '@shared/whiteboard-types'
 
 export const api = {
   // Manifest
@@ -487,14 +486,6 @@ export const api = {
     ipcRenderer.on('filter-hotkey-open', handler)
     return () => ipcRenderer.removeListener('filter-hotkey-open', handler)
   },
-  onGameSwitchPrompt: (cb: (target: 1 | 2) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, target: 1 | 2): void => cb(target)
-    ipcRenderer.on('game-switch-prompt', handler)
-    return () => ipcRenderer.removeListener('game-switch-prompt', handler)
-  },
-  respondGameSwitch: (choice: 'restart' | 'cancel'): void => {
-    ipcRenderer.send('game-switch-response', choice)
-  },
   /** Full app relaunch. Used by the Developer settings "Restart Scalpel"
    *  button so plugin authors can pick up freshly-built plugin code without
    *  closing + reopening the app by hand. No-op in dev builds (see main). */
@@ -877,62 +868,11 @@ export const api = {
     return () => ipcRenderer.removeListener('bricked-release', handler)
   },
 
-  // Clipboard (system, not whiteboard-specific). Image reads go through main
+  // Clipboard (system). Image reads go through main
   // because `navigator.clipboard.read()` in the renderer needs a permission
   // grant Scalpel doesn't issue.
   clipboardReadImage: (): Promise<{ src: string } | null> => ipcRenderer.invoke('clipboard:read-image'),
 
-  // Whiteboard
-  whiteboard: {
-    requestClose: (): void => ipcRenderer.send('whiteboard:request-close'),
-    setMode: (mode: 'edit' | 'play'): void => ipcRenderer.send('whiteboard:set-mode', mode),
-    reportToolbarRects: (rects: Array<{ left: number; top: number; width: number; height: number }>): void =>
-      ipcRenderer.send('report-panel-rect', rects),
-    clearToolbarRect: (): void => ipcRenderer.send('clear-panel-rect'),
-    load: (version: 1 | 2, gameSize: { w: number; h: number }): Promise<BoardLibrary> =>
-      ipcRenderer.invoke('whiteboard:load', version, gameSize),
-    saveActive: (version: 1 | 2, state: BoardState): void => ipcRenderer.send('whiteboard:save-active', version, state),
-    saveAsSnapshot: (version: 1 | 2, name: string, state: BoardState): Promise<{ id: string }> =>
-      ipcRenderer.invoke('whiteboard:save-as-snapshot', version, { name, state }),
-    deleteSnapshot: (version: 1 | 2, id: string): Promise<BoardSnapshot[]> =>
-      ipcRenderer.invoke('whiteboard:delete-snapshot', version, { id }),
-    renameSnapshot: (version: 1 | 2, id: string, name: string): Promise<BoardSnapshot[]> =>
-      ipcRenderer.invoke('whiteboard:rename-snapshot', version, { id, name }),
-    onPleaseFlush: (cb: () => void): (() => void) => {
-      const handler = (): void => cb()
-      ipcRenderer.on('whiteboard:please-flush', handler)
-      return () => ipcRenderer.removeListener('whiteboard:please-flush', handler)
-    },
-    onShown: (cb: () => void): (() => void) => {
-      const handler = (): void => cb()
-      ipcRenderer.on('whiteboard:shown', handler)
-      return () => ipcRenderer.removeListener('whiteboard:shown', handler)
-    },
-    onHidden: (cb: () => void): (() => void) => {
-      const handler = (): void => cb()
-      ipcRenderer.on('whiteboard:hidden', handler)
-      return () => ipcRenderer.removeListener('whiteboard:hidden', handler)
-    },
-    /** Ask main to re-fire `whiteboard:shown` if the window is currently
-     *  visible. Lets a late-mounting renderer (e.g. the Toolbar, which only
-     *  mounts after an async version probe) pull the show event when it
-     *  missed the original push. */
-    requestShownState: (): void => ipcRenderer.send('whiteboard:request-shown-state'),
-  },
-  // Screen capture source resolution for the whiteboard live-mirror feature
-  screen: {
-    getGameWindowSource: (): Promise<{ sourceId: string; gameSize: { w: number; h: number } } | null> =>
-      ipcRenderer.invoke(IPC_CHANNELS.SCREEN.GET_GAME_WINDOW_SOURCE),
-    onSourceInvalidated: (cb: () => void): (() => void) => {
-      const handler = (): void => cb()
-      ipcRenderer.on(IPC_CHANNELS.SCREEN.SOURCE_INVALIDATED_EVENT, handler)
-      return () => ipcRenderer.removeListener(IPC_CHANNELS.SCREEN.SOURCE_INVALIDATED_EVENT, handler)
-    },
-    onSourceMaybeStale: (handler: () => void): (() => void) => {
-      ipcRenderer.on(IPC_CHANNELS.SCREEN.SOURCE_MAYBE_STALE_EVENT, handler)
-      return () => ipcRenderer.removeListener(IPC_CHANNELS.SCREEN.SOURCE_MAYBE_STALE_EVENT, handler)
-    },
-  },
   // Radial menu
   onRadialOpen: (cb: (payload: RadialOpenPayload) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, payload: RadialOpenPayload): void => cb(payload)
@@ -1112,40 +1052,6 @@ export const api = {
       ipcRenderer.removeListener('plugins:media-changed', handler)
       ipcRenderer.send('plugins:media-unwatch')
     }
-  },
-
-  // ── Scalpel Stream ─────────────────────────────────────────────────────────
-  streamGetOverview: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.GET_OVERVIEW),
-  streamEnable: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.ENABLE),
-  streamDisable: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.DISABLE),
-  streamDeleteProfile: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.DELETE_PROFILE),
-  streamPairingCode: (): Promise<import('@shared/contracts/stream').PairingCodeResponse> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.PAIRING_CODE),
-  streamSetState: (
-    state: import('@shared/contracts/stream').ProfileState,
-  ): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.SET_STATE, state),
-  streamUpdateSettings: (
-    patch: import('@shared/contracts/stream').StreamSettingsPatch,
-  ): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.UPDATE_SETTINGS, patch),
-  streamPushNow: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.PUSH_NOW),
-  streamListCharacters: (): Promise<import('@shared/contracts/stream').StreamCharacterOption[]> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.LIST_CHARACTERS),
-  streamClearCapturedGear: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.CLEAR_CAPTURED_GEAR),
-  streamSetCharacterKey: (key: string | null): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.SET_CHARACTER_KEY, key),
-  onStreamOverview: (cb: (overview: import('@shared/contracts/stream').StreamOverview) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, overview: import('@shared/contracts/stream').StreamOverview): void =>
-      cb(overview)
-    ipcRenderer.on(IPC_CHANNELS.STREAM.OVERVIEW_EVENT, handler)
-    return () => ipcRenderer.removeListener(IPC_CHANNELS.STREAM.OVERVIEW_EVENT, handler)
   },
 }
 

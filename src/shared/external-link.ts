@@ -448,3 +448,15 @@ export function ninjaLinkUrl(
   if (!slug) return null
   return `${NINJA_HOST_BY_VERSION[poeVersion]}/${leagueSegment}/${category}/${slug}`
 }
+
+/** Gate for the `open-external` IPC: only https links reach shell.openExternal.
+ *  The IPC is reachable from every renderer (plugins included), and other
+ *  schemes (file:, custom protocol handlers) can launch local programs. */
+export function isSafeExternalUrl(url: unknown): url is string {
+  if (typeof url !== 'string') return false
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}

@@ -11,7 +11,6 @@ describe('startersForGame', () => {
 
   it('excludes PoE1-only starters for PoE2', () => {
     expect(startersForGame(2).some((s) => s.kind === 'chat' && s.command === '/delve')).toBe(false)
-    expect(startersForGame(2).some((s) => s.kind === 'macro' && s.action === 'openDivCards')).toBe(false)
   })
 
   it('includes cross-game starters for both', () => {

@@ -22,8 +22,6 @@ export const MACRO_STARTERS: Starter[] = [
   { kind: 'chat', command: '/dnd', suggested: 'CommandOrControl+G' },
   { kind: 'chat', command: '/delve', suggested: 'CommandOrControl+V' },
   { kind: 'macro', action: 'openRegex', suggested: 'CommandOrControl+R' },
-  { kind: 'macro', action: 'toggleWhiteboard', suggested: 'CommandOrControl+B' },
-  { kind: 'macro', action: 'openDivCards', suggested: 'CommandOrControl+J' },
 ]
 
 /** Stable identity for a starter, used as a React key and for dedupe. */

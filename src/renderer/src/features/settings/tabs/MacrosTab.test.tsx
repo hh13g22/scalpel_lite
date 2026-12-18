@@ -81,7 +81,7 @@ describe('MacrosTab built-in hotkeys', () => {
   it('recomputes explicit scope when a command or action changes', () => {
     const settings = makeSettings({
       chatCommands: [{ hotkey: 'F7', command: '/menagerie', autoSubmit: true, scope: 'poe1' }],
-      appMacros: [{ hotkey: 'F8', action: 'openDust', scope: 'poe1' }],
+      appMacros: [{ hotkey: 'F8', action: 'openSettings', scope: 'poe1' }],
     })
     const { container, getByDisplayValue, update } = renderTab(settings)
 
@@ -90,7 +90,7 @@ describe('MacrosTab built-in hotkeys', () => {
       { hotkey: 'F7', command: '/hideout', autoSubmit: true, scope: undefined },
     ])
 
-    const actionSelect = [...container.querySelectorAll('select')].find((select) => select.value === 'openDust')
+    const actionSelect = [...container.querySelectorAll('select')].find((select) => select.value === 'openSettings')
     expect(actionSelect).toBeTruthy()
     fireEvent.change(actionSelect as HTMLSelectElement, { target: { value: 'openRegex' } })
     expect(update).toHaveBeenCalledWith('appMacros', [

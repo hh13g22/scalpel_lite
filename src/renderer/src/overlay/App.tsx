@@ -15,9 +15,6 @@ import { useReportInputFocus } from '../shared/use-report-input-focus'
 import { useCurrentZone } from '../shared/use-current-zone'
 import { FilterPanel } from '../features/filter/FilterPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
-import { SocketRecolor } from '../features/socket-recolor'
-import { DustExplorer } from '../features/dust-explorer'
-import { DivCardExplorer } from '../features/div-card-explorer'
 import { RegexTool } from '../features/regex'
 import { ExtraFeaturesPanel } from '../components/extra-features/ExtraFeaturesPanel'
 import { PriceCheck } from '../features/price-check'
@@ -386,12 +383,10 @@ export default function App(): JSX.Element {
         if (v === 'audit') {
           auditPending.current = true
         } else {
-          const valid = ['setup', 'dust', 'divcards', 'regex'] as const
+          const valid = ['setup', 'regex'] as const
           if (!valid.includes(v as (typeof valid)[number])) return
           // Don't reopen tabs that the active game has disabled (e.g. regex on PoE2).
           const active = getGameFeatures(settings?.poeVersion ?? 1)
-          if (v === 'dust' && !active.dustExplorer) return
-          if (v === 'divcards' && !active.divCards) return
           if (v === 'regex' && !active.regexTool) return
           setView(v as View)
           // Optional second arg: the settings sub-tab to focus. Bump a
@@ -674,13 +669,7 @@ export default function App(): JSX.Element {
   }
 
   const isFullHeightView =
-    view === 'dust' ||
-    view === 'divcards' ||
-    view === 'pricecheck' ||
-    view === 'item' ||
-    view === 'regex' ||
-    view === 'audit' ||
-    view.startsWith('plugin:')
+    view === 'pricecheck' || view === 'item' || view === 'regex' || view === 'audit' || view.startsWith('plugin:')
 
   // Sister overlay pinned immediately adjacent to the main panel on the opposite side
   // of where the main panel is mounted.
@@ -1006,9 +995,6 @@ export default function App(): JSX.Element {
                       setAuditBlockIndex(null)
                       setView('audit')
                     }}
-                    onOpenTools={features.socketRecolor ? () => setView('tools') : undefined}
-                    onOpenDustExplore={features.dustExplorer ? () => setView('dust') : undefined}
-                    onOpenDivExplore={features.divCards ? () => setView('divcards') : undefined}
                     onOpenWiki={externalLinkHandler('wiki', overlayData?.item)}
                     onOpenPoeDb={externalLinkHandler('poedb', overlayData?.item)}
                     onOpenNinja={ninjaLinkHandler(overlayData?.item, overlayData?.priceInfo)}
@@ -1018,15 +1004,6 @@ export default function App(): JSX.Element {
                     currentZone={currentZone}
                     useCurrentZoneAreaLevel={settings?.useCurrentZoneAreaLevel ?? false}
                     onToggleZoneAreaLevel={handleToggleZoneAreaLevel}
-                  />
-                )}
-                {view === 'tools' && overlayData && features.socketRecolor && (
-                  <SocketRecolor
-                    key={`${overlayData.item.name}|${overlayData.item.baseType}|${overlayData.item.sockets}|${overlayData.item.itemLevel}|${overlayData.item.quality}`}
-                    item={overlayData.item}
-                    priceInfo={overlayData.priceInfo}
-                    chaosPerDivine={overlayData.chaosPerDivine}
-                    divineGraph={overlayData.divineGraph}
                   />
                 )}
                 {view === 'pricecheck' &&
@@ -1052,16 +1029,6 @@ export default function App(): JSX.Element {
                   ) : (
                     <PriceCheckSkeleton />
                   ))}
-                {features.dustExplorer && (
-                  <div className="flex-col flex-1 min-h-0" style={{ display: view === 'dust' ? 'flex' : 'none' }}>
-                    <DustExplorer onSelectItem={() => setView('item')} onPriceCheckItem={() => setView('pricecheck')} />
-                  </div>
-                )}
-                {features.divCards && (
-                  <div className="flex-col flex-1 min-h-0" style={{ display: view === 'divcards' ? 'flex' : 'none' }}>
-                    <DivCardExplorer onSelectItem={() => setView('item')} />
-                  </div>
-                )}
                 {features.regexTool && poeVersion !== null && settings && (
                   // Gate on poeVersion being resolved -- RegexTool's children read
                   // localStorage in their useState initializers, and those keys are

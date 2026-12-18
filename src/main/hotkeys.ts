@@ -1,6 +1,5 @@
 import { ipcMain } from 'electron'
 import { appMacroEffectiveScope, chatCommandEffectiveScope, type MacroScope, scopeAppliesTo } from '@shared/macro-scope'
-import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 import { snapshotClipboard } from './clipboard-preserve'
 import { type KeyCombo, isElectronRegisterable, parseAccelerator } from './hotkey-accelerator'
 import {
@@ -14,14 +13,6 @@ import { focusGameWindow, isTypingInOverlay, setOverlayVisibilityListener } from
 import { Key, platform } from '@scalpel/platform'
 import { advancedCopyTracker } from './trade/advanced-copy'
 import { hideFocusedOrAnyVisibleSecondaryOverlay, isAnyScalpelBrowserWindowFocused } from './windowing'
-import {
-  getWheelClickDiagnostics,
-  setWheelClickEnabled,
-  setWheelClickToggleKey,
-  stopWheelClick,
-  wheelClickOwnsWheel,
-} from './wheel-click'
-export { setWheelClickEnabled, setWheelClickToggleKey }
 
 const { clipboard, input, shortcuts, traits, windowTracker } = platform()
 
@@ -59,8 +50,6 @@ let onEscape: (() => void) | null = null
 let hookStarted = false
 let hookSuspended = false
 let injecting = false
-let stashScrollEnabled = false
-let stashScrollModifier: 'Ctrl' | 'Shift' | 'Alt' = 'Ctrl'
 let lastHookStartError: string | null = null
 let lastHookStopError: string | null = null
 let hookResumeTimer: ReturnType<typeof setTimeout> | null = null
@@ -301,30 +290,6 @@ export function startHotkeyListener(handler: () => void): void {
       // Chat commands / app macros / secondary overlays bound to international or
       // OEM keys globalShortcut cannot register (see ActionBinding above).
       fireMatchingActionBindings(e)
-    }),
-  )
-
-  // Stash tab scrolling: ModKey+scroll outside stash grid -> arrow key taps
-  input.on(
-    'wheel',
-    guardNativeListener('wheel', (e) => {
-      const modHeld =
-        stashScrollModifier === 'Ctrl' ? e.ctrlKey : stashScrollModifier === 'Shift' ? e.shiftKey : e.altKey
-      if (!stashScrollEnabled || !modHeld || !windowTracker.targetHasFocus || !windowTracker.inputAllowed()) return
-      // Lock-key wheel-click mode owns the wheel: that scroll became a click,
-      // so don't also flip stash tabs. (uiohook may sit ahead of the swallowing
-      // hook in the chain and still see the event.)
-      if (wheelClickOwnsWheel()) return
-      const tb = windowTracker.targetBounds
-      if (!tb?.width) return
-      // Only act when cursor is inside the PoE window but outside the stash grid area
-      if (e.x < tb.x || e.x > tb.x + tb.width || e.y < tb.y || e.y > tb.y + tb.height) return
-      if (isStashGridArea(e.x, e.y, tb)) return
-      if (e.rotation > 0) {
-        input.keyTap(Key.ArrowRight)
-      } else if (e.rotation < 0) {
-        input.keyTap(Key.ArrowLeft)
-      }
     }),
   )
 
@@ -938,9 +903,6 @@ function restoreModifiers(snapshot: ModSnapshot): void {
 }
 
 export function stopHotkeyListener(): void {
-  // Signal the wheel-click hook thread first: it exits on its own within one
-  // timer tick, so worker teardown at process exit never waits on GetMessageW.
-  stopWheelClick()
   if (hookStarted) {
     // Breadcrumbs bracket the uiohook worker-thread join (uiohook_worker.c:
     // uv_thread_join). If the log shows "calling" with no "returned", the join
@@ -959,23 +921,6 @@ export function stopHotkeyListener(): void {
   }
   shortcuts.unregisterAll()
   escapeShortcutRegistered = false
-}
-
-export function setStashScrollEnabled(enabled: boolean): void {
-  stashScrollEnabled = enabled
-}
-
-export function setStashScrollModifier(modifier: 'Ctrl' | 'Shift' | 'Alt'): void {
-  stashScrollModifier = modifier
-}
-
-// PoE stash grid area (physical pixels) - if cursor is here, don't intercept scroll
-function isStashGridArea(x: number, y: number, tb: { x: number; y: number; width: number; height: number }): boolean {
-  const sidebarWidth = tb.height * POE_SIDEBAR_RATIO
-  if (x > tb.x + sidebarWidth) return false
-  const gridTop = tb.y + (tb.height * 154) / 1600
-  const gridBottom = tb.y + (tb.height * 1192) / 1600
-  return y > gridTop && y < gridBottom
 }
 
 /**
@@ -1158,9 +1103,6 @@ function getHotkeyDiagnostics(): Record<string, unknown> {
     macroActionBindingCount: macroActionBindings.length,
     overlayActionBindingCount: overlayActionBindings.length,
     failedScopedRegistrations,
-    stashScrollEnabled,
-    stashScrollModifier,
-    wheelClick: getWheelClickDiagnostics(),
     // 'alt' means this client only yields advanced item text with Alt held (#560).
     advancedCopyState: advancedCopyTracker.state(),
     lastHookStartError,

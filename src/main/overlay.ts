@@ -15,7 +15,6 @@ import {
   isAnyScalpelWindowFocused,
   isInsideAnySecondaryOverlay,
 } from './windowing'
-import { getWhiteboardOverlay } from './whiteboard'
 import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 import { GAME_TITLES } from '@shared/contracts/game-variant'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
@@ -524,9 +523,6 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
         startClientLogWatcher(overlayWindow)
       }
       sendGameBounds(ev.width, ev.height)
-      // A fresh game window means a new desktopCapturer source id; tell the
-      // whiteboard to re-resolve and re-open its live-mirror stream.
-      getWhiteboardOverlay()?.send(IPC_CHANNELS.SCREEN.SOURCE_INVALIDATED_EVENT)
       mouseOverPanel = false
       if (overlayVisible && overlayWindow && !overlayWindow.isDestroyed()) {
         overlayWindow.setIgnoreMouseEvents(!traits.compositorFocus)
@@ -552,7 +548,6 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
       // overlay using the same paths the Esc handler uses.
       setGameAttached(false)
       hideOverlay()
-      getWhiteboardOverlay()?.send(IPC_CHANNELS.SCREEN.SOURCE_INVALIDATED_EVENT)
       closeAllOverlaysOnPoeExit()
     } catch (err) {
       lastOverlayError = String(err)
@@ -567,12 +562,6 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
       // Only show the overlay if POE actually has focus (not another window)
       // This prevents the overlay from appearing on top of other windows during rapid alt-tab
       if (!windowTracker.targetHasFocus) return
-
-      // A refocused game may be a NEW window since the whiteboard's live-mirror
-      // stream last opened (game restarted while the board sat hidden, so the
-      // one-shot 'detach' invalidation never fired against it). Renderer-side
-      // no-op when the stream is already healthy, so per-alt-tab cost is one IPC.
-      getWhiteboardOverlay()?.send(IPC_CHANNELS.SCREEN.SOURCE_MAYBE_STALE_EVENT)
 
       const tb = windowTracker.targetBounds
       if (tb?.width) sendGameBounds(tb.width, tb.height)
@@ -651,11 +640,6 @@ export function retargetForGame(target: 1 | 2): void {
 
 export function showOverlay(): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return
-  // Mutual exclusion: hide the whiteboard before showing the main overlay -
-  // UNLESS it's persisting (passthrough mode), where it stays as a click-
-  // through annotation layer behind the eval.
-  const wb = getWhiteboardOverlay()
-  if (wb && !wb.getPersistOverOthers()) wb.hide()
   overlayVisible = true
   closeWatch.cancel('reopened')
   lastShowTime = Date.now()
@@ -666,13 +650,6 @@ export function showOverlay(): void {
     if (traits.compositorFocus) setInteractive(true)
     overlayWindow.showInactive()
   } catch {}
-  // If a persisting whiteboard is visible, raise the eval above it so the
-  // popup is never buried under the annotations.
-  if (wb && wb.getPersistOverOthers() && wb.isVisible()) {
-    try {
-      overlayWindow.moveTop()
-    } catch {}
-  }
   try {
     const tb = windowTracker.targetBounds
     if (tb?.width) sendGameBounds(tb.width, tb.height)

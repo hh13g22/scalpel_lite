@@ -187,21 +187,6 @@ export const IPC_CHANNELS = {
     SET_CONTENT_HEIGHT: 'pinned-zone:set-content-height',
   },
 
-  WHITEBOARD: {
-    REQUEST_CLOSE: 'whiteboard:request-close',
-    SET_MODE: 'whiteboard:set-mode',
-    LOAD: 'whiteboard:load',
-    SAVE_ACTIVE: 'whiteboard:save-active',
-    SAVE_AS_SNAPSHOT: 'whiteboard:save-as-snapshot',
-    DELETE_SNAPSHOT: 'whiteboard:delete-snapshot',
-    RENAME_SNAPSHOT: 'whiteboard:rename-snapshot',
-    PLEASE_FLUSH_EVENT: 'whiteboard:please-flush',
-    SHOWN_EVENT: 'whiteboard:shown',
-    HIDDEN_EVENT: 'whiteboard:hidden',
-    REQUEST_SHOWN_STATE: 'whiteboard:request-shown-state',
-    SNAP_GHOST_EVENT: 'secondary-overlay-canvas:snap-ghost',
-  },
-
   APP_WINDOW: {
     SET_MODE: 'app-window-mode',
     OPEN_SETTINGS_TAB: 'open-settings-tab',
@@ -310,27 +295,6 @@ export const IPC_CHANNELS = {
     READ_IMAGE: 'clipboard:read-image',
     OPEN_EXTERNAL: 'open-external',
     ELEVATION_HINT_EVENT: 'elevation-hint',
-  },
-
-  SCREEN: {
-    GET_GAME_WINDOW_SOURCE: 'screen:get-game-window-source',
-    SOURCE_INVALIDATED_EVENT: 'screen:source-invalidated',
-    SOURCE_MAYBE_STALE_EVENT: 'screen:source-maybe-stale',
-  },
-
-  STREAM: {
-    GET_OVERVIEW: 'stream:get-overview',
-    ENABLE: 'stream:enable',
-    DISABLE: 'stream:disable',
-    DELETE_PROFILE: 'stream:delete-profile',
-    PAIRING_CODE: 'stream:pairing-code',
-    SET_STATE: 'stream:set-state',
-    UPDATE_SETTINGS: 'stream:update-settings',
-    PUSH_NOW: 'stream:push-now',
-    LIST_CHARACTERS: 'stream:list-characters',
-    CLEAR_CAPTURED_GEAR: 'stream:clear-captured-gear',
-    SET_CHARACTER_KEY: 'stream:set-character-key',
-    OVERVIEW_EVENT: 'stream:overview',
   },
 } as const
 

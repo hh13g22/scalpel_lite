@@ -21,8 +21,6 @@ import * as onlineSyncHandlers from '../handlers/online-sync'
 import * as pricesHandlers from '../handlers/prices'
 import { register as registerCheatSheets } from '../handlers/cheat-sheets'
 import { register as registerOverlayPin } from '../handlers/overlay-pin'
-import { register as registerWhiteboard } from '../handlers/whiteboard'
-import { register as registerScreen } from '../handlers/screen-source'
 import { register as registerClipboard } from '../handlers/clipboard'
 import { register as registerManifest } from '../handlers/manifest'
 import { register as registerPlugins } from '../handlers/plugins'
@@ -33,7 +31,6 @@ import { registerPluginPriceHandlers } from '../handlers/plugin-prices'
 import { registerPluginCaptureHandlers } from '../handlers/plugin-capture'
 import { registerPluginCursorHandlers } from '../handlers/plugin-cursor'
 import { registerPluginMediaHandlers } from '../handlers/plugin-media'
-import { registerStreamHandlers } from '../handlers/stream'
 
 export interface IpcRegistrationDeps {
   store: Store<AppSettings>
@@ -57,8 +54,6 @@ export function registerAllIpc(deps: IpcRegistrationDeps): void {
   pricesHandlers.register(store)
   registerCheatSheets()
   registerOverlayPin()
-  registerWhiteboard()
-  registerScreen()
   registerClipboard()
   registerManifest()
   registerPlugins(store, isElevated)
@@ -70,7 +65,6 @@ export function registerAllIpc(deps: IpcRegistrationDeps): void {
   registerPluginCaptureHandlers()
   registerPluginCursorHandlers()
   registerPluginMediaHandlers()
-  registerStreamHandlers(store)
   registerDiagnostics({ store, getAppWindow, showAppWindow })
 
   // ── Simple inline handlers ────────────────────────────────────────────────

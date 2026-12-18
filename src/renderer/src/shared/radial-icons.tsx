@@ -294,15 +294,12 @@ export function radialIcon(name: string): (typeof RADIAL_ICONS)[RadialIconName] 
 const APP_MACRO_ICONS: Record<string, RadialIconName> = {
   openSettings: 'Setting',
   openAudit: 'ChartHistogram',
-  openDust: 'Magic',
-  openDivCards: 'Diamond',
   openRegex: 'Search',
   openWiki: 'BookOne',
   openPoeDb: 'DataFile',
   pasteRegex: 'Clipboard',
   useSavedRegex: 'Save',
   closeOverlay: 'CloseSmall',
-  toggleWhiteboard: 'Write',
   toggleRegexRemote: 'Components',
 }
 

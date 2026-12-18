@@ -12,7 +12,7 @@
  *  reflects the current state, not whatever was set when the module loaded. */
 import type { GameVariant } from '@shared/types'
 
-let _poeVersion: GameVariant = 1
+let _poeVersion: GameVariant = 2
 
 export function getPoeVersion(): GameVariant {
   return _poeVersion

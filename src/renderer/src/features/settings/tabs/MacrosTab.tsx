@@ -5,25 +5,12 @@ import { RemoveButton } from '@renderer/components/RemoveButton'
 import { HotkeyRecorder } from '@renderer/components/primitives/HotkeyRecorder'
 import { CommandInput } from './CommandInput'
 import { APP_MACRO_DEFS } from './utils'
-import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
-import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
 import { chatCommandEffectiveScope, appMacroEffectiveScope, appMacroScope, scopeAppliesTo } from '@shared/macro-scope'
 import { narrowScopeForCrossGameConflict, type HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { usePoeVersion } from '@renderer/shared/poe-version-context'
 import { RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
 import { RadialMenuSection } from './radial/RadialMenuSection'
 import { m } from '@shared/paraglide/messages.js'
-
-const STASH_SCROLL_MODIFIER_OPTIONS = [
-  { value: 'Ctrl', label: 'Ctrl +' },
-  { value: 'Shift', label: 'Shift +' },
-  { value: 'Alt', label: 'Alt +' },
-] as const
-
-const WHEEL_CLICK_TOGGLE_KEY_OPTIONS = [
-  { value: 'CapsLock', label: 'Caps Lock' },
-  { value: 'ScrollLock', label: 'Scroll Lock' },
-] as const
 
 /** Build a sorted list of saved regex presets for the hotkey dropdown.
  *  Each entry includes the preset's name (or a fallback from tags) and its id. */
@@ -435,45 +422,6 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
             </div>
           </section>
         </>
-      )}
-
-      {/* Other Macros */}
-      <div className="settings-section-title mt-3">{m.settings_mac_other_macros()}</div>
-      <div className={settings.stashScrollEnabled ? 'grid grid-cols-2 gap-x-2 gap-y-[10px]' : ''}>
-        <SettingToggleBox
-          label={m.settings_mac_stash_scroll()}
-          checked={settings.stashScrollEnabled ?? false}
-          onChange={(val) => update('stashScrollEnabled', val)}
-        />
-        {settings.stashScrollEnabled && (
-          <SettingSelectBox
-            label={m.settings_mac_modifier_key()}
-            value={settings.stashScrollModifier ?? 'Ctrl'}
-            options={STASH_SCROLL_MODIFIER_OPTIONS}
-            onChange={(v) => update('stashScrollModifier', v)}
-          />
-        )}
-      </div>
-      {/* Windows only: the main process swallows the wheel with a low-level mouse hook. */}
-      {settings.platform === 'win32' && (
-        <div className="mt-[10px]">
-          <div className={settings.wheelClickEnabled ? 'grid grid-cols-2 gap-x-2 gap-y-[10px]' : ''}>
-            <SettingToggleBox
-              label={m.settings_mac_wheel_click()}
-              checked={settings.wheelClickEnabled ?? false}
-              onChange={(val) => update('wheelClickEnabled', val)}
-            />
-            {settings.wheelClickEnabled && (
-              <SettingSelectBox
-                label={m.settings_mac_wheel_click_toggle_key()}
-                value={settings.wheelClickToggleKey ?? 'CapsLock'}
-                options={WHEEL_CLICK_TOGGLE_KEY_OPTIONS}
-                onChange={(v) => update('wheelClickToggleKey', v)}
-              />
-            )}
-          </div>
-          <p className="text-[11px] text-text-dim mt-1">{m.settings_mac_wheel_click_hint()}</p>
-        </div>
       )}
     </>
   )

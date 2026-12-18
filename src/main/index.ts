@@ -50,10 +50,6 @@ import {
   suspendHotkeys,
   resumeHotkeys,
   suspendHotkeysForFocusAway,
-  setStashScrollEnabled,
-  setStashScrollModifier,
-  setWheelClickEnabled,
-  setWheelClickToggleKey,
   pasteRegexToPoESearch,
   sendChatCommand,
 } from './hotkeys'
@@ -72,7 +68,6 @@ import {
   setOpenSide,
   setEvaluationStore,
 } from './evaluation'
-import { getStreamRuntime } from './handlers/stream'
 import { initLearning } from './learning'
 import { initMainLocale } from './locale'
 import { getLocale } from '@shared/paraglide/runtime.js'
@@ -89,7 +84,6 @@ import {
   getCheatSheetsOverlay,
   toggleCheatSheets,
 } from './cheat-sheets'
-import { registerWhiteboardOverlay, toggleWhiteboard } from './whiteboard'
 import { togglePluginOverlay } from './plugin-overlay'
 import { registerPinnedZoneOverlay, applyPinnedZoneEnabled } from './pinned-zone'
 import { getOverlayAnchor, setMainOverlayGetter, setOnLeaveScalpel, subscribeToPoeMoves } from './windowing'
@@ -125,7 +119,7 @@ import { getGameCursorPosition } from './screen-capture/cursor'
 import { desktop } from './desktop'
 import { pluginSliceIcon, RADIAL_MACRO_ACTION, type RadialMenuSettings } from '@shared/contracts/radial'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
-import type { AppSettings, CheatSheetsSettings, GameVariant, LegacyAppSettings, RegexPreset } from '@shared/types'
+import type { AppSettings, CheatSheetsSettings, LegacyAppSettings, RegexPreset } from '@shared/types'
 import { initProfileStore } from './profiles/store'
 import {
   ACTIVE_PROFILE_ID_KEY,
@@ -134,6 +128,7 @@ import {
   PROFILE_VERSION_KEY,
   getProfileBackedSetting,
   hydrateActiveProfileSettings,
+  switchActiveProfileByGameVariant,
   writeActiveProfileSetting,
 } from './profiles/profile-settings'
 import { registerAllIpc } from './app/register-ipc'
@@ -181,11 +176,7 @@ const store = new Store<AppSettings>({
     tradePoe2CraftingReadyDefault: true,
     chatCommands: [],
     appMacros: [],
-    stashScrollEnabled: false,
-    stashScrollModifier: 'Ctrl',
-    wheelClickEnabled: false,
-    wheelClickToggleKey: 'CapsLock',
-    poeVersion: 1,
+    poeVersion: 2,
     regexPresetsPoe1: [],
     regexPresetsPoe2: [],
     leaguesPoe1: [],
@@ -209,10 +200,6 @@ const store = new Store<AppSettings>({
 // Backfill defaults for keys added after initial release
 if (store.get('reloadOnSave') === undefined) store.set('reloadOnSave', true)
 if (store.get('useCurrentZoneAreaLevel') === undefined) store.set('useCurrentZoneAreaLevel', false)
-if (store.get('stashScrollEnabled') === undefined) store.set('stashScrollEnabled', false)
-if (store.get('stashScrollModifier') === undefined) store.set('stashScrollModifier', 'Ctrl')
-if (store.get('wheelClickEnabled') === undefined) store.set('wheelClickEnabled', false)
-if (store.get('wheelClickToggleKey') === undefined) store.set('wheelClickToggleKey', 'CapsLock')
 if (store.get('openSide') === undefined) store.set('openSide', 'both')
 // Before April 2026 the "Both" option was stored as 'any'. 'any' is now its own
 // option (#691: include offline sellers), so map the legacy value once, behind a
@@ -306,7 +293,9 @@ if (!store.get(ACTIVE_PROFILE_ID_KEY)) {
   }
 }
 
-hydrateActiveProfileSettings(store)
+// PoE2-only build: whatever game was active last, start on a PoE2 profile.
+if (store.get(PROFILE_VERSION_KEY) === 2) hydrateActiveProfileSettings(store)
+else switchActiveProfileByGameVariant(store, 2)
 
 if (!IS_E2E)
   app.whenReady().then(() => {
@@ -348,8 +337,7 @@ const installDir = IS_E2E ? process.cwd() : applyPendingUpdate()
 
 app.whenReady().then(() => {
   recordMainBreadcrumb('session-start')
-  if (!IS_E2E)
-    getOverlayAttachStrategy(store).createInitialOverlay((store.get(PROFILE_VERSION_KEY) as GameVariant) ?? 1)
+  if (!IS_E2E) getOverlayAttachStrategy(store).createInitialOverlay(2)
   setMainOverlayGetter(getOverlayWindow)
   if (!IS_E2E) setOnLeaveScalpel(() => suspendHotkeysForFocusAway())
   createAppWindow(store)
@@ -384,8 +372,6 @@ app.whenReady().then(() => {
   })
   const APP_MACRO_VIEWS: Record<string, string> = {
     openSettings: 'setup',
-    openDust: 'dust',
-    openDivCards: 'divcards',
     openRegex: 'regex',
   }
 
@@ -484,13 +470,6 @@ app.whenReady().then(() => {
       toggleRadialMenu()
       return
     }
-    if (action === 'streamUpdateSlot') {
-      // One copy of the hovered item, read privately (no overlay, no evaluation).
-      void getStreamRuntime()?.patchFromHoveredItem(() =>
-        runMainHotkeyFlow(store, isElevated, { showOverlay: false, dispatch: false }),
-      )
-      return
-    }
     if (action === 'pasteRegex') {
       if (currentRegex) void pasteRegexToPoESearch(currentRegex)
       return
@@ -508,13 +487,6 @@ app.whenReady().then(() => {
     }
     if (action === 'closeOverlay') {
       hideOverlay()
-      return
-    }
-    if (action === 'toggleWhiteboard') {
-      const main = getOverlayWindow()
-      if (main && !main.isDestroyed() && main.isVisible()) hideOverlay()
-      getCheatSheetsOverlay()?.hide()
-      toggleWhiteboard()
       return
     }
     if (action === 'toggleRegexRemote') {
@@ -589,7 +561,6 @@ app.whenReady().then(() => {
   })
   setCheatSheetsBeforeShow(() => hideOverlay())
   applyCheatSheetHotkeys(getProfileBackedSetting(store, 'cheatSheets'))
-  registerWhiteboardOverlay()
   registerRegexRemotePads({
     getVersion: () => activeRegexRemote().version,
     getStoredAnchor: (storeKey) => store.get('regexRemoteAnchors')?.[storeKey],
@@ -665,10 +636,6 @@ app.whenReady().then(() => {
   })
   applyPinnedZoneEnabled(getProfileBackedSetting(store, 'cheatSheets')?.pinned === true)
   subscribeToPoeMoves()
-  setStashScrollEnabled(store.get('stashScrollEnabled') ?? false)
-  setStashScrollModifier(store.get('stashScrollModifier') ?? 'Ctrl')
-  setWheelClickToggleKey(store.get('wheelClickToggleKey'))
-  if (!IS_E2E) setWheelClickEnabled(store.get('wheelClickEnabled') ?? false)
   setOpenSide(store.get('openSide') ?? 'both')
 
   ipcMain.on('suspend-hotkeys', () => suspendHotkeys())

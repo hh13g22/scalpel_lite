@@ -3683,6 +3683,9 @@ Note: ~b/o 1 divine`)
   })
 
   describe('attribute -> life/mana pseudo contribution', () => {
+    // PoE1 rules: pinned now that the app defaults to PoE2.
+    beforeEach(() => setPoeVersion(1))
+    afterEach(() => setPoeVersion(2))
     const runWithStats = (
       stats: Array<{ id: string; text: string; type: string }>,
       modLines: string[],
@@ -3891,6 +3894,9 @@ Note: ~b/o 1 divine`)
   })
 
   describe('elemental + chaos hybrid pseudo contribution', () => {
+    // PoE1 rules: pinned now that the app defaults to PoE2.
+    beforeEach(() => setPoeVersion(1))
+    afterEach(() => setPoeVersion(2))
     it('master crafted "Lightning and Chaos Resistances" feeds both Total Ele Res and Total Chaos Res', () => {
       _setStatEntriesForTests([
         { id: 'crafted.stat_lightning_chaos', text: '+#% to Lightning and Chaos Resistances', type: 'crafted' },

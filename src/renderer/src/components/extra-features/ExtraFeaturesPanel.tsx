@@ -7,7 +7,6 @@ import { resetRegexRemotePositions } from '../../shared/platform/api/regex'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
-import whiteboardArt from '../../assets/extra-features/whiteboard.png'
 import pluginsArt from '../../assets/extra-features/Plugin.png'
 import { m } from '@shared/paraglide/messages.js'
 
@@ -25,7 +24,7 @@ interface Props {
   onHideTab: () => void
 }
 
-type AppMacroAction = 'toggleRegexRemote' | 'toggleWhiteboard'
+type AppMacroAction = 'toggleRegexRemote'
 
 export function ExtraFeaturesPanel({
   settings,
@@ -112,15 +111,6 @@ export function ExtraFeaturesPanel({
         >
           {m.extras_reset_pads()}
         </button>
-      </FeatureCard>
-
-      <FeatureCard
-        icon={<img src={whiteboardArt} alt="" className="w-full h-full object-cover rounded" />}
-        title={m.extras_whiteboard_title()}
-        blurb={m.extras_whiteboard_blurb()}
-        bgArt={whiteboardArt}
-      >
-        <HotkeyField value={macroHotkey('toggleWhiteboard')} onChange={(h) => setMacroHotkey('toggleWhiteboard', h)} />
       </FeatureCard>
 
       <FeatureCard

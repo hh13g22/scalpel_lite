@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { externalLinkUrl, ninjaLinkUrl, ninjaLeagueSegment, ninjaUniqueDetailsUrl } from './external-link'
+import {
+  externalLinkUrl,
+  isSafeExternalUrl,
+  ninjaLinkUrl,
+  ninjaLeagueSegment,
+  ninjaUniqueDetailsUrl,
+} from './external-link'
 
 describe('externalLinkUrl', () => {
   it('uses baseType for Rare items (random name has no wiki page)', () => {
@@ -745,5 +751,27 @@ describe('ninjaUniqueDetailsUrl', () => {
   it('returns null for an unknown league or type', () => {
     expect(ninjaUniqueDetailsUrl('Nope', { Covens: 'covens' }, 'UniqueArmour', 'x')).toBeNull()
     expect(ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'Currency', 'x')).toBeNull()
+  })
+})
+
+describe('isSafeExternalUrl', () => {
+  it('allows https links', () => {
+    expect(isSafeExternalUrl('https://poe.ninja/economy')).toBe(true)
+    expect(isSafeExternalUrl('HTTPS://www.pathofexile.com/trade')).toBe(true)
+  })
+
+  it('rejects other schemes, junk and non-strings', () => {
+    for (const url of [
+      'http://poe.ninja',
+      'file:///C:/Windows/System32/calc.exe',
+      'ms-msdt:/id',
+      'javascript:alert(1)',
+      'not a url',
+      '',
+      42,
+      null,
+    ]) {
+      expect(isSafeExternalUrl(url)).toBe(false)
+    }
   })
 })

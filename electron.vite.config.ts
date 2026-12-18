@@ -20,10 +20,6 @@ export default defineConfig({
           // utilityProcess child hosting the SMTC natives; forked by
           // handlers/plugin-media.ts (WinRT must stay off the main thread).
           'media-host': resolve(__dirname, 'src/main/handlers/media-host.ts'),
-          // worker_thread owning the CapsLock wheel->click mouse hook; started
-          // by wheel-click.ts (a blocking Win32 message loop can't share the
-          // main thread).
-          'wheel-click-worker': resolve(__dirname, 'src/main/wheel-click-worker.ts'),
         },
       },
     },
@@ -46,7 +42,6 @@ export default defineConfig({
           cheatSheetsGrid: resolve(__dirname, 'src/renderer/cheat-sheets-grid.html'),
           cheatSheetPreview: resolve(__dirname, 'src/renderer/cheat-sheet-preview.html'),
           secondaryOverlayCanvas: resolve(__dirname, 'src/renderer/secondary-overlay-canvas.html'),
-          whiteboard: resolve(__dirname, 'src/renderer/whiteboard.html'),
           regexRemote: resolve(__dirname, 'src/renderer/regex-remote.html'),
           pinnedZone: resolve(__dirname, 'src/renderer/pinned-zone.html'),
           pluginOverlay: resolve(__dirname, 'src/renderer/plugin-overlay.html'),

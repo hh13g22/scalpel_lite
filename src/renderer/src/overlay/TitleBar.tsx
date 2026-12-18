@@ -1,9 +1,8 @@
-import { Setting, CloseSmall, ChartHistogram, Flask, Buy, AllApplication, Search } from '@icon-park/react'
+import { Setting, CloseSmall, ChartHistogram, Buy, AllApplication, Search } from '@icon-park/react'
 import type { HideableTabKey, OverlayData } from '@shared/types'
 import type { GameFeatures } from '@shared/game-features'
 import { getCurrencyIcons } from '../shared/icons'
-import { DIV_CARD_ICON_URL, divCardArtMap, iconMap, IP } from '../shared/constants'
-import dustIconAsset from '../assets/currency/thaumaturgic-dust.png'
+import { divCardArtMap, iconMap, IP } from '../shared/constants'
 import appIcon from '../../../../resources/icon.png'
 import poereIcon from '../assets/other/poere-logo.svg'
 import type { View } from './view'
@@ -45,13 +44,10 @@ export function TitleBar({
   // slots the built-in buttons don't use; the rest wrap to a second row.
   const ROW_CAPACITY = 11
   const builtInCount = [
-    view === 'tools',
     view === 'audit',
     true, // search is always rendered
     Boolean(overlayData) && !hiddenTabs.has('item'),
     !hiddenTabs.has('pricecheck'),
-    features.dustExplorer && !hiddenTabs.has('dust'),
-    features.divCards && !hiddenTabs.has('divcards'),
     features.regexTool && !hiddenTabs.has('regex'),
   ].filter(Boolean).length
   const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
@@ -90,16 +86,6 @@ export function TitleBar({
           </span>
         </span>
         <div className="ml-auto flex items-center gap-1.5">
-          {/* Tools tab -- only visible when active */}
-          {view === 'tools' && (
-            <button
-              onClick={() => onSetView('tools')}
-              title={m.feature_tools()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-[#171821]"
-            >
-              <Flask size={16} {...IP} />
-            </button>
-          )}
           {/* Audit tab -- only visible when active. Procced by the audit-tier button in the
             filter editor or the openAudit hotkey, never user-toggleable. Click is a no-op
             re-affirm (matches Tools); navigation away clears it. */}
@@ -172,30 +158,6 @@ export function TitleBar({
               }}
             >
               <Buy size={16} {...IP} />
-            </button>
-          )}
-          {features.dustExplorer && !hiddenTabs.has('dust') && (
-            <button
-              onClick={() => onSetView('dust')}
-              title={m.feature_dust_explorer()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5"
-              style={{
-                background: view === 'dust' ? 'var(--accent)' : undefined,
-              }}
-            >
-              <img src={dustIconAsset} alt="" className="w-[18px] h-[18px] object-contain" />
-            </button>
-          )}
-          {features.divCards && !hiddenTabs.has('divcards') && (
-            <button
-              onClick={() => onSetView('divcards')}
-              title={m.feature_div_card_explorer()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5 text-[15px]"
-              style={{
-                background: view === 'divcards' ? 'var(--accent)' : undefined,
-              }}
-            >
-              <img src={DIV_CARD_ICON_URL} alt="" className="w-[18px] h-[18px] object-contain" />
             </button>
           )}
           {features.regexTool && !hiddenTabs.has('regex') && (

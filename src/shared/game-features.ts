@@ -59,5 +59,5 @@ const FEATURES_BY_VERSION: Record<GameVariant, GameFeatures> = {
 /** Pure lookup -- when `version` is null (initial load, detection race) we fall
  *  back to PoE1 since that's the default-attached game. */
 export function getGameFeatures(version: GameVariant | null): GameFeatures {
-  return FEATURES_BY_VERSION[version ?? 1]
+  return FEATURES_BY_VERSION[version ?? 2]
 }

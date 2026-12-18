@@ -2,7 +2,6 @@ export type DiagnosticSource =
   | 'main'
   | 'app'
   | 'overlay'
-  | 'whiteboard'
   | 'cheat-sheets'
   | 'cheat-sheet-preview'
   | 'pinned-zone'

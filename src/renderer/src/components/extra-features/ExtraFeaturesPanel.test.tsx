@@ -44,11 +44,10 @@ function renderPanel(overrides: Partial<Parameters<typeof ExtraFeaturesPanel>[0]
 }
 
 describe('ExtraFeaturesPanel', () => {
-  it('renders all four feature cards', () => {
+  it('renders all three feature cards', () => {
     renderPanel()
     expect(screen.getByText('Cheat Sheets')).toBeInTheDocument()
     expect(screen.getByText('Regex Remote')).toBeInTheDocument()
-    expect(screen.getByText('Whiteboard')).toBeInTheDocument()
     expect(screen.getByText('Plugins')).toBeInTheDocument()
   })
 
@@ -91,14 +90,14 @@ describe('ExtraFeaturesPanel', () => {
   it('edits the existing appMacro entry in place when one already exists', () => {
     const settings = {
       ...baseSettings,
-      appMacros: [{ action: 'toggleWhiteboard', hotkey: 'F9' }],
+      appMacros: [{ action: 'toggleRegexRemote', hotkey: 'F9' }],
     } as unknown as RuntimeSettings
     const props = renderPanel({ settings })
-    const card = screen.getByText('Whiteboard').closest('[data-feature-card]') as HTMLElement
+    const card = screen.getByText('Regex Remote').closest('[data-feature-card]') as HTMLElement
     // Existing hotkey is shown; clicking the value re-records.
     fireEvent.click(within(card).getByText('F9'))
     fireEvent.keyDown(window, { key: 'F10' })
-    expect(props.update).toHaveBeenCalledWith('appMacros', [{ action: 'toggleWhiteboard', hotkey: 'F10' }])
+    expect(props.update).toHaveBeenCalledWith('appMacros', [{ action: 'toggleRegexRemote', hotkey: 'F10' }])
   })
 
   it('editing the Cheat Sheets hotkey calls setProfileSettingForGame with the new globalHotkey', async () => {

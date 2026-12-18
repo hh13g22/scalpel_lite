@@ -256,7 +256,7 @@ describe('committed price-check datasets', () => {
   // file must never change them. The manifest hash pins the bytes they fetch.
   const dir = resolve(__dirname)
   const manifest = JSON.parse(readFileSync(resolve(dir, 'tier-manifest.json'), 'utf8'))
-  for (const game of ['poe1', 'poe2']) {
+  for (const game of ['poe2']) {
     it(`tiers-${game}.json matches its manifest hash`, () => {
       expect(sha256(readFileSync(resolve(dir, `tiers-${game}.json`), 'utf8'))).toBe(manifest.perGameHash[game])
     })

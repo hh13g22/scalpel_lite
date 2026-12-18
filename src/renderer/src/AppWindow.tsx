@@ -35,7 +35,6 @@ import {
 import { AppSettingsWrapper } from './app-window/AppSettingsWrapper'
 import { AppUpdateBanner } from './app-window/AppUpdateBanner'
 import { LinuxDisclaimerBanner } from './components/LinuxDisclaimerBanner'
-import { GameSwitchModal } from './components/GameSwitchModal'
 import { PoeVersionProvider } from './shared/poe-version-context'
 
 type ImportedOnline = { poe1: string | null; poe2: string | null }
@@ -46,8 +45,7 @@ export function AppWindow(): JSX.Element {
   const [step, setStep] = useState<Step>('welcome')
   const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const [importedOnline, setImportedOnline] = useState<ImportedOnline>({ poe1: null, poe2: null })
-  const [gameSwitchTarget, setGameSwitchTarget] = useState<1 | 2 | null>(null)
-  const [selectedGames, setSelectedGames] = useState<SelectedGames>({ poe1: false, poe2: false })
+  const [selectedGames, setSelectedGames] = useState<SelectedGames>({ poe1: false, poe2: true })
   const [settingsTabRequest, setSettingsTabRequest] = useState<{ tab: string; n: number } | null>(null)
   // Set when "Review onboarding" is clicked from settings (dev only) so the
   // focus-bounce effect below doesn't yank the user back to settings on focus.
@@ -93,7 +91,7 @@ export function AppWindow(): JSX.Element {
       } else if (s.onboardingStep) {
         const resumed = resolveResumeStep(s.onboardingStep)
         if (resumed) setStep(resumed)
-        if (s.onboardingSelectedGames) setSelectedGames(s.onboardingSelectedGames)
+        if (s.onboardingSelectedGames) setSelectedGames({ ...s.onboardingSelectedGames, poe1: false })
         if (s.onboardingImportedOnline) setImportedOnline(s.onboardingImportedOnline)
       }
     })
@@ -129,10 +127,6 @@ export function AppWindow(): JSX.Element {
       setSettings((prev) => (prev ? { ...prev, [key]: value } : prev))
     })
     return unsub
-  }, [])
-
-  useEffect(() => {
-    return window.api.onGameSwitchPrompt((target) => setGameSwitchTarget(target))
   }, [])
 
   useEffect(() => {
@@ -220,19 +214,6 @@ export function AppWindow(): JSX.Element {
 
   return (
     <div className="w-screen h-screen bg-bg-solid flex flex-col overflow-hidden">
-      {gameSwitchTarget !== null && (
-        <GameSwitchModal
-          target={gameSwitchTarget}
-          onRestart={() => {
-            window.api.respondGameSwitch('restart')
-            setGameSwitchTarget(null)
-          }}
-          onCancel={() => {
-            window.api.respondGameSwitch('cancel')
-            setGameSwitchTarget(null)
-          }}
-        />
-      )}
       {settings && <AppUpdateBanner platform={settings.platform} />}
       <LinuxDisclaimerBanner platform={settings?.platform} />
       <div

@@ -40,7 +40,6 @@ function settings(input: Partial<RuntimeSettings> = {}): RuntimeSettings {
     tradeAffixesPrechecked: 'default',
     chatCommands: [],
     appMacros: [],
-    stashScrollEnabled: false,
     regexPresetsPoe1: [],
     regexPresetsPoe2: [],
     leaguesPoe1: [],

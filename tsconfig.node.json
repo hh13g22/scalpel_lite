@@ -23,7 +23,6 @@
     "src/shared/**/*",
     "src/plugin-sdk/**/*",
     "packages/platform/src/**/*",
-    "packages/stream-contract/src/**/*",
     "src/renderer/src/env.d.ts",
     "electron.vite.config.ts"
   ],

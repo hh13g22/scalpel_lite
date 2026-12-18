@@ -92,7 +92,6 @@ vi.mock('./windowing', () => ({
   isAnyScalpelWindowFocused: () => false,
   isInsideAnySecondaryOverlay: () => false,
 }))
-vi.mock('./whiteboard', () => ({ getWhiteboardOverlay: () => null }))
 
 import { createOverlayWindow, hideOverlay, showOverlay, setCloseOnClickOutside } from './overlay'
 import { desktop } from './desktop'

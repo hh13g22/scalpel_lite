@@ -9,17 +9,7 @@ import { applyCheatSheetHotkeys, getCheatSheetsOverlay } from './cheat-sheets'
 import { reEvaluateLastItem, setOpenSide } from './evaluation'
 import { clearFilterState, loadFilter } from './filter-state'
 import { setPoeVersion } from './game-state'
-import {
-  setAppMacros,
-  setChatCommands,
-  setHotkey,
-  setPriceCheckHotkey,
-  refreshScopedHotkeys,
-  setStashScrollEnabled,
-  setStashScrollModifier,
-  setWheelClickEnabled,
-  setWheelClickToggleKey,
-} from './hotkeys'
+import { setAppMacros, setChatCommands, setHotkey, setPriceCheckHotkey, refreshScopedHotkeys } from './hotkeys'
 import { applyPinnedZoneEnabled, getPinnedZoneOverlay } from './pinned-zone'
 import { getRadialMenuOverlay } from './radial-menu'
 import { updateOnlineSyncDir } from './online-sync'
@@ -53,14 +43,6 @@ export function broadcastSettingUpdate(sender: WebContents | null, key: SettingC
       win.webContents.send('setting-updated', key, value)
     }
   }
-  void import('./whiteboard')
-    .then(({ getWhiteboardOverlay }) => {
-      const wbWin = getWhiteboardOverlay()?.getWindow() ?? null
-      if (wbWin && wbWin.webContents !== sender) {
-        wbWin.webContents.send('setting-updated', key, value)
-      }
-    })
-    .catch(() => {})
 }
 
 function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSettings): void {
@@ -99,14 +81,6 @@ function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSetting
     setChatCommands(value as AppSettings['chatCommands'])
   } else if (key === 'appMacros') {
     setAppMacros(withPluginHotkeys(value as AppSettings['appMacros']))
-  } else if (key === 'stashScrollEnabled') {
-    setStashScrollEnabled(value as boolean)
-  } else if (key === 'stashScrollModifier') {
-    setStashScrollModifier(value as NonNullable<AppSettings['stashScrollModifier']>)
-  } else if (key === 'wheelClickEnabled') {
-    setWheelClickEnabled(value === true)
-  } else if (key === 'wheelClickToggleKey') {
-    setWheelClickToggleKey(value)
   } else if (key === 'openSide') {
     setOpenSide(value as AppSettings['openSide'])
   } else if (key === 'updateChannel') {
@@ -157,14 +131,6 @@ export function broadcastLeagueUpdate(sender: WebContents | null, league: string
       win.webContents.send('league-updated', league)
     }
   }
-  void import('./whiteboard')
-    .then(({ getWhiteboardOverlay }) => {
-      const wbWin = getWhiteboardOverlay()?.getWindow() ?? null
-      if (wbWin && wbWin.webContents !== sender) {
-        wbWin.webContents.send('league-updated', league)
-      }
-    })
-    .catch(() => {})
 }
 
 function capturePreviousSettings(store: Store<AppSettings>): RuntimeSettings {

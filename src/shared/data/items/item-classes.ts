@@ -32,7 +32,7 @@ const POE2_RAW = poe2Raw as unknown as Record<string, ItemClassInfo>
 // Spreading keeps a shared key at PoE1's position, so PoE2's "Shields" (the
 // union kept for pre-1.0 copies) iterates before the 1.0 split classes (Tower
 // Shields / Crest Shields / Targes) -- last-write base->class maps land on the
-// split class; first-write ones must skip "Shields" (see ninja-item-text.ts).
+// split class; first-write ones must skip "Shields" (see main/trade/ninja-item-text.ts).
 const POE2 = { ...POE1, ...POE2_RAW }
 
 /** Per-version lookup. The only public accessor for class data -- always go

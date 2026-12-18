@@ -1,5 +1,4 @@
 import appIcon from '../../../../../resources/icon.png'
-import poe1Logo from '../../assets/other/poe1-logo.png'
 import poe2Logo from '../../assets/other/poe2-logo.png'
 import { IconGlow } from '../../shared/IconGlow'
 import type { SelectedGames } from '../constants'
@@ -36,12 +35,6 @@ export function WelcomeStep({
       <StepHeader title={m.onb_welcome_title()} subtitle={m.onb_welcome_subtitle()} />
       <div className="mb-5">
         <div className="flex gap-6 justify-center">
-          <GameCard
-            alt={m.onb_poe1_alt()}
-            image={poe1Logo}
-            selected={selectedGames.poe1}
-            onClick={() => onSelectedGamesChange({ ...selectedGames, poe1: !selectedGames.poe1 })}
-          />
           <GameCard
             alt={m.onb_poe2_alt()}
             image={poe2Logo}

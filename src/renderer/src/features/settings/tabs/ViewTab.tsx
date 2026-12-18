@@ -6,8 +6,7 @@ import { ThemeSettings } from './ThemeSettings'
 import { OpenSideSelector } from '@renderer/shared/OpenSideSelector'
 import { Setting, CloseSmall, Buy, Filter, AllApplication } from '@icon-park/react'
 import { getGameFeatures } from '@shared/game-features'
-import { DIV_CARD_ICON_URL, IP } from '@renderer/shared/constants'
-import dustIconAsset from '@renderer/assets/currency/thaumaturgic-dust.png'
+import { IP } from '@renderer/shared/constants'
 import poereIcon from '@renderer/assets/other/poere-logo.svg'
 import { m } from '@shared/paraglide/messages.js'
 import { applyFontScale } from '@renderer/shared/apply-theme'
@@ -87,18 +86,6 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
   const TOGGLEABLE: Array<{ key: HideableTabKey; icon: React.ReactNode; title: string; show: boolean }> = [
     { key: 'item', icon: <Filter size={16} {...IP} />, title: m.feature_filter_editor(), show: true },
     { key: 'pricecheck', icon: <Buy size={16} {...IP} />, title: m.feature_price_checker(), show: true },
-    {
-      key: 'dust',
-      icon: <img src={dustIconAsset} alt="" className="w-[18px] h-[18px] object-contain" />,
-      title: m.feature_dust_explorer(),
-      show: features.dustExplorer,
-    },
-    {
-      key: 'divcards',
-      icon: <img src={DIV_CARD_ICON_URL} alt="" className="w-[18px] h-[18px] object-contain" />,
-      title: m.feature_div_card_explorer(),
-      show: features.divCards,
-    },
     {
       key: 'regex',
       icon: <img src={poereIcon} alt="" className="w-[18px] h-[18px] object-contain" />,

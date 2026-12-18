@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, net, session, shell } from 'electron'
 import type Store from 'electron-store'
 import { getTradeUrls, POE_WEBSITE } from '@shared/endpoints'
+import { isSafeExternalUrl } from '@shared/external-link'
 import type { AppSettings, AuthResult, TradeActionResult } from '@shared/types'
 import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
@@ -415,7 +416,11 @@ export function register(store: Store<AppSettings>): void {
     setAuthCache(false)
   })
 
-  ipcMain.handle('open-external', (_event, url: string) => {
+  ipcMain.handle('open-external', (_event, url: unknown) => {
+    if (!isSafeExternalUrl(url)) {
+      recordMainBreadcrumb(`open-external refused a non-https url (${String(url).slice(0, 40)})`)
+      return
+    }
     shell.openExternal(url)
   })
 
