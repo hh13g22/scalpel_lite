@@ -120,7 +120,8 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
         {r.picked.length > 0 && (
           <div className="px-[14px] py-2 flex flex-col gap-1 border-b border-border">
             {r.picked.map((p) => {
-              const { error, removal, info, note } = p.outcome
+              const { error, removal, info, note, bone, materials } = p.outcome
+              const uses = bone ? [bone] : (materials ?? [])
               return (
                 <div key={p.currency.id} data-testid="picked-currency" className="flex items-start gap-2 text-[11px]">
                   <img
@@ -131,6 +132,24 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
                   />
                   <div className="min-w-0">
                     <span className="font-semibold text-text">{p.currency.name}</span>{' '}
+                    {uses.length > 0 && (
+                      <span data-testid="uses-material" className="text-text-dim">
+                        {'('}
+                        {uses.map((u, i) => (
+                          <span key={u.name}>
+                            {i > 0 && ' or '}
+                            <img
+                              src={u.icon}
+                              alt=""
+                              className="inline align-[-3px]"
+                              style={{ width: 14, height: 14 }}
+                            />{' '}
+                            <span className="text-text">{u.name}</span>
+                          </span>
+                        ))}
+                        {')'}{' '}
+                      </span>
+                    )}
                     {error ? (
                       <span className="text-danger">{error}</span>
                     ) : (

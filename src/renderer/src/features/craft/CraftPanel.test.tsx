@@ -81,4 +81,13 @@ describe('CraftPanel', () => {
     fireEvent.click(transmute)
     expect(transmute.getAttribute('aria-pressed')).toBe('false')
   })
+
+  it('names Conquerors of Wraeclast reforging by the materials for the item', () => {
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    fireEvent.click(screen.getByRole('button', { name: /^Reforging/ }))
+    for (const name of ['Crimson Iron', 'Sanguine Iron', 'Sovereign Iron', 'Bloodvial of Komaki'])
+      expect(screen.getByRole('button', { name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Bloodvial of Komaki' }))
+    expect(screen.getByTestId('uses-material').textContent).toContain('Bloodvial of Komaki')
+  })
 })

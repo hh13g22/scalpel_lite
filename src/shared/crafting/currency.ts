@@ -174,7 +174,8 @@ export const CURRENCIES: CurrencyDef[] = [
   {
     id: 'reforge',
     name: 'Reforging (Forgemarks, Bloodvials)',
-    effect: 'Marks modifiers of your choice: the Reforging Bench turns the marks into new Fractured modifiers',
+    effect:
+      'Conquerors of Wraeclast materials: mark modifiers of your choice, the Reforging Bench turns the marks into new Fractured modifiers',
     icon: iconByName('Crimson Iron'),
     grades: [
       { id: 'normal', label: 'Forgemark' },
@@ -272,6 +273,15 @@ export function reforgeIcon(itemClass: string | undefined): string | undefined {
   const slot = reforgeSlot(itemClass)
   const name = slot ? REFORGE_MATERIALS[slot].normal?.[0] : undefined
   return name ? iconByName(name, 'Crimson Iron') : undefined
+}
+
+/** The Conquerors of Wraeclast materials that give this grade of Reforging on this item. */
+export function reforgeMaterials(itemClass: string | undefined, grade: Grade): { name: string; icon: string }[] {
+  const slot = reforgeSlot(itemClass)
+  return (slot ? (REFORGE_MATERIALS[slot][grade] ?? []) : []).map((name) => ({
+    name,
+    icon: iconByName(name, 'Crimson Iron'),
+  }))
 }
 
 /** The grades of a currency that exist for this item (Reforging: only this item's materials). */

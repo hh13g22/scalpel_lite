@@ -9,6 +9,7 @@ import {
   gradesFor,
   omensFor,
   reforgeIcon,
+  reforgeMaterials,
 } from '@shared/crafting/currency'
 import { m } from '@shared/paraglide/messages.js'
 import { FilterChip } from '../../components/primitives/FilterChip'
@@ -129,15 +130,20 @@ export function CurrencyBar({
         return (
           <div key={c.id} className="flex flex-wrap items-center gap-1">
             <span className="text-[10px] text-text-dim w-[72px] truncate">{shortName(c.name)}</span>
-            {options.map((g) => (
-              <FilterChip
-                key={g.id}
-                label={g.label}
-                active={grades[c.id] === g.id}
-                title={gradeTitle(g) || undefined}
-                onClick={() => onGrade(c.id, g.id)}
-              />
-            ))}
+            {options.map((g) => {
+              // Reforging: name the grade by the material for this item (Crimson Iron, Bloodvial of Komaki…).
+              const mats = c.id === 'reforge' ? reforgeMaterials(itemClass, g.id) : []
+              return (
+                <FilterChip
+                  key={g.id}
+                  label={mats.length ? mats.map((x) => x.name).join(' / ') : g.label}
+                  icon={mats[0]?.icon}
+                  active={grades[c.id] === g.id}
+                  title={[mats.length ? g.label : '', gradeTitle(g)].filter(Boolean).join('\n') || undefined}
+                  onClick={() => onGrade(c.id, g.id)}
+                />
+              )
+            })}
           </div>
         )
       })}
