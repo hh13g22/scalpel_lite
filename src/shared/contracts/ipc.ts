@@ -136,6 +136,7 @@ export const IPC_CHANNELS = {
     OVERLAY_REATTACH_EVENT: 'overlay-reattach',
     PRICE_CHECK_EVENT: 'price-check',
     PRICE_CHECK_OPEN_EVENT: 'price-check-open',
+    CRAFT_CHECK_EVENT: 'craft-check',
     FILTER_HOTKEY_OPEN_EVENT: 'filter-hotkey-open',
     ZONE_CHANGED_EVENT: 'zone-changed',
     POE_VERSION_EVENT: 'poe-version',

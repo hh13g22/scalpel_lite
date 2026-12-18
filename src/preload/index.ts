@@ -476,6 +476,11 @@ export const api = {
     ipcRenderer.on('overlay-reattach', handler)
     return () => ipcRenderer.removeListener('overlay-reattach', handler)
   },
+  onCraftCheck: (cb: (item: import('@shared/types').PoeItem) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, item: import('@shared/types').PoeItem): void => cb(item)
+    ipcRenderer.on(IPC_CHANNELS.OVERLAY.CRAFT_CHECK_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OVERLAY.CRAFT_CHECK_EVENT, handler)
+  },
   onPriceCheckOpen: (cb: () => void): (() => void) => {
     const handler = (): void => cb()
     ipcRenderer.on(IPC_CHANNELS.OVERLAY.PRICE_CHECK_OPEN_EVENT, handler)

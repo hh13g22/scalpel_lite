@@ -297,6 +297,7 @@ const APP_MACRO_ICONS: Record<string, RadialIconName> = {
   openRegex: 'Search',
   openWiki: 'BookOne',
   openPoeDb: 'DataFile',
+  craftCheck: 'Tool',
   pasteRegex: 'Clipboard',
   useSavedRegex: 'Save',
   closeOverlay: 'CloseSmall',

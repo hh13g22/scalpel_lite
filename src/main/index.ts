@@ -68,6 +68,7 @@ import {
   setOpenSide,
   setEvaluationStore,
 } from './evaluation'
+import { createCraftCheckHandler } from './craft-check'
 import { initLearning } from './learning'
 import { initMainLocale } from './locale'
 import { getLocale } from '@shared/paraglide/runtime.js'
@@ -357,6 +358,11 @@ app.whenReady().then(() => {
 
   const onHotkeyFired = createHotkeyHandler(store, isElevated)
   const onPriceCheckFired = createPriceCheckHandler(store, isElevated)
+  const onCraftCheckFired = createCraftCheckHandler({
+    capture: () => runMainHotkeyFlow(store, isElevated, { showOverlay: false, dispatch: false }),
+    send: (item) => getOverlayWindow()?.webContents.send(IPC_CHANNELS.OVERLAY.CRAFT_CHECK_EVENT, item),
+    showOverlay,
+  })
   const hotkey = store.get('hotkey')
   if (!IS_E2E) {
     startHotkeyListener(onHotkeyFired)
@@ -468,6 +474,10 @@ app.whenReady().then(() => {
   const dispatchAppMacro = (action: string, tag?: string, presetId?: string): void => {
     if (action === RADIAL_MACRO_ACTION) {
       toggleRadialMenu()
+      return
+    }
+    if (action === 'craftCheck') {
+      void onCraftCheckFired()
       return
     }
     if (action === 'pasteRegex') {
