@@ -186,6 +186,26 @@ describe('radial menu section', () => {
     })
   })
 
+  it('lists plugin hotkeys in their own Plugins group of the slice picker', async () => {
+    const api = (window as unknown as { api: Record<string, ReturnType<typeof vi.fn>> }).api
+    api.pluginListRegisteredHotkeys.mockResolvedValue([
+      {
+        action: 'plugin-overlay:scalpel-expedition',
+        pluginId: 'scalpel-expedition',
+        label: 'Toggle Rune Price Checker',
+      },
+    ])
+    const settings = makeSettings({
+      appMacros: [{ action: 'openRadialMenu', hotkey: 'F2' }],
+      radialMenu: { slices: [{ id: 'rs-1', icon: 'Filter', label: 'Filter Check', action: { kind: 'filter' } }] },
+    })
+    const { container } = renderTab(settings)
+    await act(async () => {})
+    const group = container.querySelector('optgroup[label="Plugins"]')
+    expect(group?.querySelector('option[value="appmacro:plugin-overlay:scalpel-expedition"]')).toBeTruthy()
+    expect(container.querySelector('optgroup[label="App actions"] option[value^="appmacro:plugin"]')).toBeNull()
+  })
+
   it('edits the menu size, and every other radialMenu write preserves it', () => {
     const slice = { id: 'rs-1', icon: 'Filter', label: 'Filter Check', action: { kind: 'filter' } }
     const settings = makeSettings({

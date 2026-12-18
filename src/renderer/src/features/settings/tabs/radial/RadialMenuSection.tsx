@@ -306,12 +306,16 @@ export function RadialMenuSection({
                             {d.label}
                           </option>
                         ))}
-                        {pluginHotkeys.map((p) => (
-                          <option key={p.action} value={`appmacro:${p.action}`}>
-                            {pluginOptionLabel(p.pluginId, p.label)}
-                          </option>
-                        ))}
                       </optgroup>
+                      {pluginHotkeys.length > 0 && (
+                        <optgroup label={m.settings_radial_group_plugins()}>
+                          {pluginHotkeys.map((p) => (
+                            <option key={p.action} value={`appmacro:${p.action}`}>
+                              {pluginOptionLabel(p.pluginId, p.label)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
                       <optgroup label={m.settings_radial_group_chat()}>
                         <option value="chat">{m.settings_radial_action_chat()}</option>
                       </optgroup>
