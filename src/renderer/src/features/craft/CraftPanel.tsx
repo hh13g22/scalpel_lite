@@ -131,7 +131,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
           aria-pressed={tips}
           title={tips ? m.craft_tips_hide() : m.craft_tips_show()}
           onClick={() => setTips(!tips)}
-          className="shrink-0 w-[22px] h-[22px] rounded-full text-[11px] font-bold leading-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="shrink-0 w-[22px] h-[22px] p-0 flex items-center justify-center rounded-full text-[11px] font-bold leading-none focus-visible:ring-2 focus-visible:ring-accent"
           style={{
             background: tips ? 'color-mix(in srgb, var(--accent) 13%, transparent)' : 'rgba(0,0,0,0.25)',
             border: tips ? '2px solid color-mix(in srgb, var(--accent) 55%, transparent)' : '2px solid var(--border)',
