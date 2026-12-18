@@ -31,7 +31,8 @@ export interface PluginTabIconProps {
 }
 
 export function PluginTabIcon({ icon, size, color, className = '' }: PluginTabIconProps): JSX.Element {
-  if (icon.trimStart().startsWith('<svg')) {
+  // Any markup, not just a bare <svg>: iconpark wraps its svg in a <span>.
+  if (icon.trimStart().startsWith('<')) {
     return (
       <span
         className={`flex items-center justify-center ${SIZES[size].wrap} ${SIZES[size].svg} ${className}`}
