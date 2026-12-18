@@ -83,6 +83,7 @@
   "settings_dev_plugin_installed": "Installed plugin \"{id}\". Restart Scalpel to load it.",
   "settings_pc_trade_settings": "Trade Settings",
   "settings_pc_hotkey": "Price check hotkey",
+  "settings_craft_hotkey": "Craft check hotkey",
   "settings_pc_trade_login": "Trade site login",
   "settings_pc_logged_in_as": "Logged in as {account}",
   "settings_pc_not_logged_in": "Not logged in",

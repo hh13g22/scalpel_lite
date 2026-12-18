@@ -12,6 +12,8 @@ import { RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
 import { RadialMenuSection } from './radial/RadialMenuSection'
 import { m } from '@shared/paraglide/messages.js'
 
+const CRAFT_ACTION = 'craftCheck'
+
 /** Build a sorted list of saved regex presets for the hotkey dropdown.
  *  Each entry includes the preset's name (or a fallback from tags) and its id. */
 function getPresetOptions(presets: RegexPreset[]): Array<{ id: string; label: string }> {
@@ -116,8 +118,19 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
   const visibleAppMacros = (settings.appMacros ?? [])
     .map((macro, i) => ({ macro, i }))
     .filter(({ macro }) => !isPluginAction(macro.action))
-    .filter(({ macro }) => macro.action !== RADIAL_MACRO_ACTION)
+    .filter(({ macro }) => macro.action !== RADIAL_MACRO_ACTION && macro.action !== CRAFT_ACTION)
     .filter(({ macro }) => scopeAppliesTo(appMacroEffectiveScope(macro), currentGame))
+
+  // Craft Check has its own fixed row (stored as an appMacros entry, so the main
+  // process binds it like any other app macro).
+  const craftIndex = (settings.appMacros ?? []).findIndex((a) => a.action === CRAFT_ACTION)
+  const setCraftHotkey = (hotkey: string): void => {
+    const macros = [...(settings.appMacros ?? [])]
+    const index = craftIndex >= 0 ? craftIndex : macros.length
+    if (!tryHotkey(hotkey, { kind: 'appmacro', index })) return
+    macros[index] = { ...macros[index], action: CRAFT_ACTION, hotkey }
+    update('appMacros', macros)
+  }
 
   // Plugin-hotkey rows: entries in appMacros whose action begins with 'plugin:' or 'plugin-overlay:'.
   const visiblePluginMacros = (settings.appMacros ?? [])
@@ -231,10 +244,16 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
               update('priceCheckHotkey', hotkey)
             }}
           />
+          <FixedHotkeyRow
+            value={craftIndex >= 0 ? settings.appMacros[craftIndex].hotkey : ''}
+            label={m.settings_craft_hotkey()}
+            onChange={setCraftHotkey}
+          />
           {visibleAppMacros.map(({ macro, i }) => {
             const usedActions = new Set((settings.appMacros ?? []).map((m, j) => (j !== i ? m.action : '')))
             const availableActions = APP_MACRO_DEFS.filter(
               (d) =>
+                d.id !== CRAFT_ACTION &&
                 scopeAppliesTo(appMacroScope(d.id), currentGame) &&
                 (d.id === 'useSavedRegex' || d.id === macro.action || !usedActions.has(d.id)),
             )
@@ -333,7 +352,9 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
               const next =
                 APP_MACRO_DEFS.find(
                   (d) =>
-                    scopeAppliesTo(appMacroScope(d.id), currentGame) && (d.id === 'useSavedRegex' || !used.has(d.id)),
+                    d.id !== CRAFT_ACTION &&
+                    scopeAppliesTo(appMacroScope(d.id), currentGame) &&
+                    (d.id === 'useSavedRegex' || !used.has(d.id)),
                 ) ?? APP_MACRO_DEFS.find((d) => d.id === 'useSavedRegex')
               if (next) update('appMacros', [...(settings.appMacros ?? []), { action: next.id, hotkey: '' }])
             }}

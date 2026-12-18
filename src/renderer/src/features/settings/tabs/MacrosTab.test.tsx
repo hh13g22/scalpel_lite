@@ -65,6 +65,30 @@ describe('MacrosTab built-in hotkeys', () => {
     expect(getByText('Price check hotkey')).toBeTruthy()
   })
 
+  it('has its own Craft Check row that stores the key as a craftCheck macro', () => {
+    const { getByText, persisted } = renderTab(baseSettings)
+    const row = getByText('Craft check hotkey').parentElement as HTMLElement
+    recordHotkeyIn(row, 'F7')
+    expect(persisted().appMacros).toEqual([{ action: 'craftCheck', hotkey: 'F7' }])
+  })
+
+  it('rebinds an existing Craft Check macro in place and keeps it out of the generic rows', () => {
+    const settings = makeSettings({
+      appMacros: [
+        { action: 'openWiki', hotkey: 'F8' },
+        { action: 'craftCheck', hotkey: 'F7' },
+      ],
+    })
+    const { getByText, container, persisted } = renderTab(settings)
+    const options = [...container.querySelectorAll('option')].map((o) => o.textContent)
+    expect(options).not.toContain('Craft Check')
+    recordHotkeyIn(getByText('Craft check hotkey').parentElement as HTMLElement, 'F9')
+    expect(persisted().appMacros).toEqual([
+      { action: 'openWiki', hotkey: 'F8' },
+      { action: 'craftCheck', hotkey: 'F9' },
+    ])
+  })
+
   it('clearing the filter row writes settings.hotkey and the trade row writes priceCheckHotkey', () => {
     const { container, update } = renderTab(baseSettings)
     // With appMacros empty, the only clearable recorders are the two built-in rows
