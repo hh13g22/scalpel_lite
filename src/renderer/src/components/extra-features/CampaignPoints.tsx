@@ -1,5 +1,8 @@
+import { useState } from 'react'
 import { m } from '@shared/paraglide/messages.js'
+import { CAMPAIGN_POINTS, checkPoints, decodePobCode, type PointCheck } from '@shared/passive/points'
 import { usePersistedSet } from '../../features/regex/mapmods-helpers'
+import { TextInput } from '../primitives/TextInput'
 
 /** PoE2 1.0 campaign rewards worth +2 passive points each (24 total), from
  *  maxroll's 1.0 campaign guide cross-checked with Path of Building's quest data.
@@ -30,6 +33,12 @@ export function CampaignPoints(): JSX.Element {
       return next
     })
   const count = CAMPAIGN_POINT_REWARDS.filter((r) => done.has(r.id)).length
+  const [result, setResult] = useState<PointCheck | 'bad' | null>(null)
+  const onCode = async (text: string): Promise<void> => {
+    if (!text.trim()) return setResult(null)
+    const xml = await decodePobCode(text)
+    setResult((xml && checkPoints(xml)) || 'bad')
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -38,12 +47,37 @@ export function CampaignPoints(): JSX.Element {
           data-testid="campaign-points-total"
           className={`text-[13px] font-semibold ${count === CAMPAIGN_POINT_REWARDS.length ? 'text-accent' : ''}`}
         >
-          {m.extras_campaign_total({ done: count * 2, total: CAMPAIGN_POINT_REWARDS.length * 2 })}
+          {m.extras_campaign_total({ done: count * 2, total: CAMPAIGN_POINTS })}
         </span>
         <button onClick={() => setDone(new Set())} className="text-[11px] text-text-dim hover:text-text px-2 py-1">
           {m.extras_campaign_reset()}
         </button>
       </div>
+      <TextInput
+        type="text"
+        fullWidth
+        placeholder={m.extras_campaign_code_placeholder()}
+        onChange={(e) => void onCode(e.target.value)}
+      />
+      {result && (
+        <div data-testid="campaign-code-result" className="text-[11px] flex flex-col gap-0.5">
+          {result === 'bad' ? (
+            <span className="text-danger">{m.extras_campaign_code_bad()}</span>
+          ) : (
+            <>
+              <span className="font-semibold">{m.extras_campaign_code_result(result)}</span>
+              <span className={result.used >= result.expected ? 'text-accent' : 'text-danger'}>
+                {result.used >= result.expected
+                  ? m.extras_campaign_code_ok()
+                  : m.extras_campaign_code_short({ n: result.expected - result.used })}
+              </span>
+              <span className="text-text-dim">
+                {m.extras_campaign_code_sets({ used: result.weaponSet, total: CAMPAIGN_POINTS })}
+              </span>
+            </>
+          )}
+        </div>
+      )}
       {ACTS.map((act) => (
         <div key={act} className="flex flex-col gap-0.5">
           <span className="text-[10px] uppercase tracking-wide text-text-dim">Act {act}</span>
