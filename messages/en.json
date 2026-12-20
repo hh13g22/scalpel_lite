@@ -599,6 +599,8 @@
   "regex_maps_qual_quality_divination": "Maven Quality - Divination Cards",
   "regex_maps_qual_quality_scarab": "Maven Quality - Threads",
   "price_check_area_level": "Area Level:",
+  "price_check_phys_dps": "Phys DPS",
+  "price_check_ele_dps": "Ele DPS",
   "price_check_lv": "Lv{level}",
   "price_check_link_wiki": "Wiki",
   "price_check_link_wiki_title": "Open the wiki page in your browser",

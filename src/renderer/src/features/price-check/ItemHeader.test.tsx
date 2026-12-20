@@ -104,3 +104,17 @@ describe('ItemHeader pair-currency display', () => {
     expect(getByText('2')).toBeInTheDocument()
   })
 })
+
+describe('ItemHeader DPS', () => {
+  it('shows physical and elemental DPS for a weapon', () => {
+    const view = renderHeader(2, { baseType: 'Parrying Dagger', dps: { physical: 123.44, elemental: 56.56 } })
+    expect(view.getByTestId('item-dps').textContent).toBe('Phys DPS 123.4Ele DPS 56.6')
+  })
+  it('leaves out a zero part', () => {
+    const view = renderHeader(2, { baseType: 'A', dps: { physical: 80, elemental: 0 } })
+    expect(view.getByTestId('item-dps').textContent).toBe('Phys DPS 80.0')
+  })
+  it('shows no DPS for non-weapons', () => {
+    expect(renderHeader(2, { baseType: 'B' }).queryByTestId('item-dps')).toBeNull()
+  })
+})

@@ -29,6 +29,7 @@ export function ItemHeader({
   onOpenWiki,
   onOpenPoeDb,
   onOpenNinja,
+  dps,
 }: {
   heroIcon: string | null
   heroName: string
@@ -48,6 +49,8 @@ export function ItemHeader({
   onOpenWiki?: () => void
   onOpenPoeDb?: () => void
   onOpenNinja?: () => void
+  /** Weapon damage per second, split by type. */
+  dps?: { physical: number; elemental: number }
 }): JSX.Element {
   const version = usePoeVersion()
   const features = getGameFeatures(version)
@@ -96,6 +99,20 @@ export function ItemHeader({
           </div>
         )}
       </div>
+      {dps && (dps.physical > 0 || dps.elemental > 0) && (
+        <div data-testid="item-dps" className="flex flex-col text-[11px] text-text-dim shrink-0 tabular-nums">
+          {dps.physical > 0 && (
+            <span>
+              {m.price_check_phys_dps()} <span className="text-text font-semibold">{dps.physical.toFixed(1)}</span>
+            </span>
+          )}
+          {dps.elemental > 0 && (
+            <span>
+              {m.price_check_ele_dps()} <span className="text-text font-semibold">{dps.elemental.toFixed(1)}</span>
+            </span>
+          )}
+        </div>
+      )}
       <div className="flex flex-col gap-1 items-end shrink-0">
         {/* Dust + Ninja price + stack pricing chips */}
         {(showPrice || showDust) && (

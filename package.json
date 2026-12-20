@@ -131,7 +131,8 @@
       "perMachine": false,
       "allowElevation": false,
       "createDesktopShortcut": false,
-      "artifactName": "Scalpel-Setup.${ext}"
+      "artifactName": "Scalpel-Setup.${ext}",
+      "include": "resources/installer.nsh"
     },
     "extraResources": [
       {

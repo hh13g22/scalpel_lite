@@ -645,6 +645,14 @@ export function PriceCheck({
         onOpenWiki={onOpenWiki}
         onOpenPoeDb={onOpenPoeDb}
         onOpenNinja={onOpenNinja}
+        dps={
+          item.attacksPerSecond
+            ? {
+                physical: (((item.physDamageMin ?? 0) + (item.physDamageMax ?? 0)) / 2) * item.attacksPerSecond,
+                elemental: (item.eleDamageAvg ?? 0) * item.attacksPerSecond,
+              }
+            : undefined
+        }
       />
 
       <div className="flex-1 overflow-y-auto px-[14px] py-[10px] flex flex-col gap-[10px]">
