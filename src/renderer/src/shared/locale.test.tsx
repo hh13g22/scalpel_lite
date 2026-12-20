@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe('locale labels', () => {
   it('exposes the four compiled locales with a self-referential label each', () => {
-    expect(SUPPORTED_LOCALES).toEqual(['en', 'es', 'de', 'tr'])
+    expect(SUPPORTED_LOCALES).toEqual(['en', 'es', 'de', 'tr', 'zh'])
     for (const code of SUPPORTED_LOCALES) {
       expect(LOCALE_LABELS[code]).toBeTruthy()
     }

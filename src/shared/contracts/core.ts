@@ -1,4 +1,4 @@
-export type AppLocale = 'en' | 'es' | 'de' | 'tr'
+export type AppLocale = 'en' | 'es' | 'de' | 'tr' | 'zh'
 
 export type ItemRarity = 'Normal' | 'Magic' | 'Rare' | 'Unique' | 'Gem' | 'Currency'
 
