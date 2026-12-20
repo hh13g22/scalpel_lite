@@ -1,4 +1,5 @@
 import { getItemClasses } from '@shared/data/items/item-classes'
+import { translateCnItem } from './cn-item'
 import { MERCENARY_WARRANT_BASE_TYPE } from '@shared/data/trade/mercenary-warrants'
 import { vaalGemType } from '@shared/data/trade/vaal-gems'
 import { endgameAreaLevel, SKILL_GEM_CLASSES } from '@shared/poe-item'
@@ -194,7 +195,8 @@ const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b)
 
 export function parseItemText(rawText: string): PoeItem | null {
   if (!rawText?.includes('--------')) return null
-  const text = rawText.split(ZERO_WIDTH_SPACE).join('')
+  // A copy from the Chinese (Tencent) client becomes the English text everything below reads.
+  const text = translateCnItem(rawText.split(ZERO_WIDTH_SPACE).join(''))
 
   const sections = text.split('--------').map((s) => s.trim())
   if (sections.length < 2) return null
