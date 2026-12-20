@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { DEFAULT_THRESHOLDS, gradeSearches } from '../../features/regex/map-grades'
+import { MapGrades } from './MapGrades'
+
+const saveRegexPreset = vi.fn(async () => [])
+beforeEach(() => {
+  localStorage.clear()
+  saveRegexPreset.mockClear()
+  ;(window as unknown as { api: Record<string, unknown> }).api = { saveRegexPreset }
+})
+
+describe('MapGrades', () => {
+  it('saves one search per grade as a saved regex', async () => {
+    render(<MapGrades radialMenu={undefined} update={vi.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: /save searches/i }))
+    await waitFor(() => expect(saveRegexPreset).toHaveBeenCalledTimes(4))
+    const want = gradeSearches(DEFAULT_THRESHOLDS)
+    expect(saveRegexPreset).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'map-grade-b',
+        name: 'Maps B+',
+        generator: 'custom',
+        regex: want.B,
+        customRegex: want.B,
+      }),
+    )
+    expect(saveRegexPreset).toHaveBeenCalledWith(expect.objectContaining({ id: 'map-grade-trash', regex: want.trash }))
+  })
+
+  it('uses the thresholds typed in', async () => {
+    render(<MapGrades radialMenu={undefined} update={vi.fn()} />)
+    fireEvent.change(screen.getByLabelText('B'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: /save searches/i }))
+    const b = gradeSearches({ ...DEFAULT_THRESHOLDS, b: 30 }).B
+    await waitFor(() =>
+      expect(saveRegexPreset).toHaveBeenCalledWith(expect.objectContaining({ id: 'map-grade-b', regex: b })),
+    )
+  })
+
+  it('adds the grades to the radial menu once, keeping existing slices', async () => {
+    const update = vi.fn()
+    const existing = { id: 'rs-1', icon: 'Filter', label: 'Filter Check', action: { kind: 'filter' as const } }
+    const already = {
+      id: 'rs-2',
+      icon: 'Search',
+      label: 'Maps S',
+      action: { kind: 'appmacro' as const, action: 'useSavedRegex', presetId: 'map-grade-s' },
+    }
+    render(<MapGrades radialMenu={{ slices: [existing, already], scale: 0.9 }} update={update} />)
+    fireEvent.click(screen.getByRole('button', { name: /add to radial/i }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    const [key, value] = update.mock.calls[0]
+    expect(key).toBe('radialMenu')
+    expect(value.scale).toBe(0.9)
+    expect(value.slices.map((s: { label: string }) => s.label)).toEqual([
+      'Filter Check',
+      'Maps S',
+      'Maps A+',
+      'Maps B+',
+      'Maps Trash',
+    ])
+  })
+})

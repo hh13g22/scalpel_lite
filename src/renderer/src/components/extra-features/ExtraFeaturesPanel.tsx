@@ -9,8 +9,9 @@ import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
 import pluginsArt from '../../assets/extra-features/Plugin.png'
 import { m } from '@shared/paraglide/messages.js'
-import { ListCheckbox } from '@icon-park/react'
+import { ListCheckbox, Ranking } from '@icon-park/react'
 import { CampaignPoints } from './CampaignPoints'
+import { MapGrades } from './MapGrades'
 
 interface Props {
   settings: RuntimeSettings
@@ -78,6 +79,14 @@ export function ExtraFeaturesPanel({
       <div className="flex flex-col gap-1">
         <h2 className="section-title">{m.extras_heading()}</h2>
       </div>
+
+      <FeatureCard
+        icon={<Ranking size={22} theme="outline" fill="currentColor" />}
+        title={m.extras_map_grades_title()}
+        blurb={m.extras_map_grades_blurb()}
+      >
+        <MapGrades radialMenu={settings.radialMenu} update={update} />
+      </FeatureCard>
 
       <FeatureCard
         icon={<ListCheckbox size={22} theme="outline" fill="currentColor" />}
