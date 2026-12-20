@@ -11,6 +11,7 @@ import { RollsSection } from './RollsSection'
 import { type ChanceColumn, SideSection } from './SideSection'
 import { usePersistedJSON } from '../regex/mapmods-helpers'
 import { MAX_PICKED, useCraftSelection } from './use-craft-selection'
+import { useGameText } from '../../shared/use-game-text'
 
 type Ok = Extract<CraftResult, { ok: true }>
 
@@ -62,6 +63,7 @@ function Message({ title, body }: { title: string; body?: string }): JSX.Element
 }
 
 export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
+  const gameText = useGameText()
   const [stored, setStored] = useCraftSelection()
   const [tips, setTips] = usePersistedJSON<boolean>('craft:tips', true, (v) => v !== false)
   const [omens, setOmens] = useState<string[]>([])
@@ -198,7 +200,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
             <span className="settings-section-title">{m.craft_unique_mods()}</span>
             {r.uniqueMods.map((mod) => (
               <div key={mod.lines.join('|')} className="text-[12px] text-text py-[2px]">
-                {mod.lines.join(' / ')}
+                {gameText.mod(mod.lines.join(' / '))}
               </div>
             ))}
           </section>
@@ -215,7 +217,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
             <span className="settings-section-title">{m.craft_enchants()}</span>
             {r.enchants.map((f) => (
               <div key={f.type} className="text-[12px] text-text py-[2px]">
-                {f.tiers[0]?.text.replace(/\n/g, ' / ') ?? f.type}
+                {f.tiers[0] ? gameText.mod(f.tiers[0].text.replace(/\n/g, ' / ')) : f.type}
               </div>
             ))}
           </section>
@@ -229,7 +231,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
                 <span className="text-text-dim w-[120px] shrink-0 truncate">
                   {e.name.replace(/Essence of (the )?/, '')}
                 </span>
-                <span className="text-text flex-1 min-w-0">{e.text.replace(/\n/g, ' / ')}</span>
+                <span className="text-text flex-1 min-w-0">{gameText.mod(e.text.replace(/\n/g, ' / '))}</span>
               </div>
             ))}
           </section>

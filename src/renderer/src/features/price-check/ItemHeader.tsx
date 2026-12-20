@@ -9,6 +9,7 @@ import { NinjaPriceChip } from '../../shared/NinjaPriceChip'
 import dustIcon from '../../assets/currency/thaumaturgic-dust.png'
 import { ExchangeRateChip, type ExchangeRate } from './ExchangeRateChip'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../../shared/use-game-text'
 
 export function ItemHeader({
   heroIcon,
@@ -53,6 +54,7 @@ export function ItemHeader({
   dps?: { physical: number; elemental: number }
 }): JSX.Element {
   const version = usePoeVersion()
+  const gameText = useGameText()
   const features = getGameFeatures(version)
   const showDust = features.dustExplorer && dustInfo
 
@@ -81,9 +83,9 @@ export function ItemHeader({
       )}
       <div className="flex-1 min-w-0">
         <div className="font-bold text-sm truncate" style={{ color }}>
-          {heroName}
+          {gameText.name(heroName)}
         </div>
-        {heroName !== baseType && <div className="text-text-dim text-[11px]">{baseType}</div>}
+        {heroName !== baseType && <div className="text-text-dim text-[11px]">{gameText.name(baseType)}</div>}
         {(areaLevel || (heistJobs?.length ?? 0) > 0) && (
           <div className="text-text-dim text-[10px] flex gap-2 mt-[2px] flex-wrap">
             {areaLevel && (

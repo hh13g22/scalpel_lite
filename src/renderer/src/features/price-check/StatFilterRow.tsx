@@ -11,6 +11,7 @@ import type { StatFilter } from './types'
 import { zebraRowBg } from '../../shared/utils'
 import { valueToTier } from '@shared/data/tiers/resolve'
 import { isLearnable } from '@shared/learning'
+import { useGameText } from '../../shared/use-game-text'
 
 /** Tint static-box text by the value's item type. Used by Ultimatum chips
  *  whose value is a literal item name - unique flasks for Sacrifice, unique
@@ -116,6 +117,7 @@ export function StatFilterRow({
   /** False when the tradeNoFadeUnchecked accessibility setting is on. */
   fadeUnchecked?: boolean
 }): JSX.Element {
+  const gameText = useGameText()
   const minTint = getSearchTint(f.min, null, f.modRange, itemRarity, f.type)
   const maxTint = getSearchTint(null, f.max, f.modRange, itemRarity, f.type)
   // Match the slider's precision to the affix's own value: a fractional roll
@@ -260,7 +262,7 @@ export function StatFilterRow({
             <LearnedIcon size={12} />
           </span>
         )}
-        {f.text}
+        {gameText.mod(f.text)}
         {f.modSource && (
           <img
             src={MOD_SOURCE_ICONS[f.modSource]}

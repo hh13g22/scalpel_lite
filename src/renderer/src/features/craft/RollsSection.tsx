@@ -1,6 +1,7 @@
 import { formatChance } from '@shared/crafting/chances'
 import type { ItemRolls } from '@shared/crafting/rolls'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../../shared/use-game-text'
 
 const percent = (x: number) => `${Math.round(x * 100)} %`
 
@@ -21,6 +22,7 @@ function QualityBar({ quality }: { quality: number }): JSX.Element {
 
 /** What a Divine Orb would do: each mod's roll within its tier and the chance a Divine raises it. */
 export function RollsSection({ rolls }: { rolls: ItemRolls }): JSX.Element | null {
+  const gameText = useGameText()
   if (rolls.mods.length === 0) return null
   return (
     <section data-testid="divine-rolls" className="px-[14px] py-2 border-b border-border">
@@ -45,7 +47,7 @@ export function RollsSection({ rolls }: { rolls: ItemRolls }): JSX.Element | nul
           </span>
           <span className="flex-1 min-w-0 text-text">
             {mod.lines.map((l) => (
-              <div key={l}>{l.replace(/ \(implicit\)$/, '')}</div>
+              <div key={l}>{gameText.mod(l.replace(/ \(implicit\)$/, ''))}</div>
             ))}
           </span>
           <span className="w-[80px] shrink-0 flex items-center justify-end gap-[6px] tabular-nums text-[11px] text-text">

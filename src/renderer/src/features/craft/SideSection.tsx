@@ -2,6 +2,7 @@ import { type Chances, familyKey, formatChance, tierShares } from '@shared/craft
 import { type CraftSide, chanceLabel, tierSpan } from '@shared/crafting/craft-model'
 import type { CombinedFamily } from '@shared/crafting/currency'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../../shared/use-game-text'
 
 /** One chance column: the single set of chances, or one per picked currency. */
 export interface ChanceColumn {
@@ -12,8 +13,8 @@ export interface ChanceColumn {
 const lines = (text: string) => text.split('\n')
 
 /** Every tier of the family with its level, then each tier's share within the family. */
-function familyTitle(f: CombinedFamily): string {
-  const tiers = f.tiers.map((t) => `T${t.tier}  lvl ${t.level}  ${t.text.replace(/\n/g, ' / ')}`)
+function familyTitle(f: CombinedFamily, mod: (en: string) => string): string {
+  const tiers = f.tiers.map((t) => `T${t.tier}  lvl ${t.level}  ${mod(t.text.replace(/\n/g, ' / '))}`)
   const shares = tierShares(f)
   const odds = shares.size
     ? m.craft_tier_odds({
@@ -45,6 +46,7 @@ function ChanceCell({ family, chances }: { family: CombinedFamily; chances: Chan
 }
 
 export function SideSection({ side, columns }: { side: CraftSide; columns: ChanceColumn[] }): JSX.Element {
+  const gameText = useGameText()
   const label = side.key === 'prefixes' ? m.craft_prefixes() : m.craft_suffixes()
   const headed = columns.some((c) => c.label)
   return (
@@ -67,7 +69,7 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
             </span>
             <span className={`flex-1 min-w-0 ${removedBy ? 'line-through decoration-danger' : ''} text-text`}>
               {mod.lines.map((l) => (
-                <div key={l}>{l}</div>
+                <div key={l}>{gameText.mod(l)}</div>
               ))}
             </span>
             {fractured && <span className="text-[10px] text-accent shrink-0">{m.craft_fractured()}</span>}
@@ -111,12 +113,12 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
             <div
               key={`${f.kind}:${f.type}`}
               className="flex items-start gap-2 py-[2px] text-[12px] rounded hover:bg-bg-hover"
-              title={familyTitle(f)}
+              title={familyTitle(f, gameText.mod)}
             >
               <span className="w-[46px] shrink-0 text-text-dim text-[11px]">{tierSpan(f.tiers)}</span>
               <span className="flex-1 min-w-0 text-text">
                 {lines(f.tiers[0]?.text ?? f.type).map((l) => (
-                  <div key={l}>{l}</div>
+                  <div key={l}>{gameText.mod(l)}</div>
                 ))}
               </span>
               {columns.map((c, i) => (
