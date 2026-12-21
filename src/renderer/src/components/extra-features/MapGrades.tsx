@@ -4,6 +4,7 @@ import { RADIAL_MAX_SLICES, type RadialAction, type RadialMenuSettings } from '@
 import type { AppSettings, RegexPreset } from '@shared/types'
 import { DEFAULT_THRESHOLDS, type Grade, type GradeThresholds, gradeSearches } from '../../features/regex/map-grades'
 import { usePersistedJSON } from '../../features/regex/mapmods-helpers'
+import { useCurrentLocale } from '../../shared/locale'
 import { newSliceId } from '../../features/settings/tabs/radial/seed'
 import { defaultSliceIcon } from '../../shared/radial-icons'
 import { TextInput } from '../primitives/TextInput'
@@ -24,9 +25,11 @@ interface Props {
 export function MapGrades({ radialMenu, update }: Props): JSX.Element {
   const [t, setT] = usePersistedJSON<GradeThresholds>('scalpel:map-grades', DEFAULT_THRESHOLDS)
   const [saved, setSaved] = useState(false)
+  // Chinese menus mean the Chinese game client, whose stash search needs Chinese text.
+  const lang = useCurrentLocale() === 'zh' ? 'zh' : 'en'
 
   const save = async (): Promise<void> => {
-    const searches = gradeSearches(t)
+    const searches = gradeSearches(t, lang)
     for (const g of GRADES) {
       const regex = searches[g.grade]
       const preset: RegexPreset = {
