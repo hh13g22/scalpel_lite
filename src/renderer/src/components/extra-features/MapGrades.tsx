@@ -9,11 +9,11 @@ import { newSliceId } from '../../features/settings/tabs/radial/seed'
 import { defaultSliceIcon } from '../../shared/radial-icons'
 import { TextInput } from '../primitives/TextInput'
 
-const GRADES: { grade: Grade; id: string; name: string; color: string }[] = [
-  { grade: 'S', id: 'map-grade-s', name: 'Maps S', color: '#e8b64c' },
-  { grade: 'A', id: 'map-grade-a', name: 'Maps A+', color: '#6ccf6c' },
-  { grade: 'B', id: 'map-grade-b', name: 'Maps B+', color: '#5aa7e8' },
-  { grade: 'trash', id: 'map-grade-trash', name: 'Maps Trash', color: '#c05050' },
+const GRADES: { grade: Grade; id: string; name: string; color: string; icon: string }[] = [
+  { grade: 'S', id: 'map-grade-s', name: 'Maps S', color: '#e8b64c', icon: 'Trophy' },
+  { grade: 'A', id: 'map-grade-a', name: 'Maps A+', color: '#6ccf6c', icon: 'Star' },
+  { grade: 'B', id: 'map-grade-b', name: 'Maps B+', color: '#5aa7e8', icon: 'CheckOne' },
+  { grade: 'trash', id: 'map-grade-trash', name: 'Maps Trash', color: '#c05050', icon: 'Delete' },
 ]
 
 interface Props {
@@ -25,6 +25,7 @@ interface Props {
 export function MapGrades({ radialMenu, update }: Props): JSX.Element {
   const [t, setT] = usePersistedJSON<GradeThresholds>('scalpel:map-grades', DEFAULT_THRESHOLDS)
   const [saved, setSaved] = useState(false)
+  const [unfit, setUnfit] = useState<string[]>([])
   // Chinese menus mean the Chinese game client, whose stash search needs Chinese text.
   const lang = useCurrentLocale() === 'zh' ? 'zh' : 'en'
 
@@ -53,13 +54,20 @@ export function MapGrades({ radialMenu, update }: Props): JSX.Element {
   // Saves first, so a new slice never points at a search that doesn't exist yet.
   const addToRadial = async (): Promise<void> => {
     await save()
-    const slices = radialMenu?.slices ?? []
-    const has = (id: string) => slices.some((s) => s.action.kind === 'appmacro' && s.action.presetId === id)
-    const added = GRADES.filter((g) => !has(g.id)).map((g) => {
-      const action: RadialAction = { kind: 'appmacro', action: 'useSavedRegex', presetId: g.id }
-      return { id: newSliceId(), icon: defaultSliceIcon(action), label: g.name, action }
+    const gradeOf = (a: RadialAction) =>
+      a.kind === 'appmacro' && a.action === 'useSavedRegex' ? GRADES.find((g) => g.id === a.presetId) : undefined
+    // Slices added before grades had their own icons still show the plain saved-search icon.
+    const slices = (radialMenu?.slices ?? []).map((s) => {
+      const g = gradeOf(s.action)
+      return g && s.icon === defaultSliceIcon(s.action) ? { ...s, icon: g.icon } : s
     })
-    update('radialMenu', { ...radialMenu, slices: [...slices, ...added].slice(0, RADIAL_MAX_SLICES) })
+    const added = GRADES.filter((g) => !slices.some((s) => gradeOf(s.action) === g)).map((g) => {
+      const action: RadialAction = { kind: 'appmacro', action: 'useSavedRegex', presetId: g.id }
+      return { id: newSliceId(), icon: g.icon, label: g.name, action }
+    })
+    const room = Math.max(0, RADIAL_MAX_SLICES - slices.length)
+    setUnfit(added.slice(room).map((s) => s.label))
+    update('radialMenu', { ...radialMenu, slices: [...slices, ...added.slice(0, room)] })
   }
 
   const field = (key: keyof GradeThresholds, label: string) => (
@@ -101,6 +109,11 @@ export function MapGrades({ radialMenu, update }: Props): JSX.Element {
         </button>
       </div>
       {saved && <span className="text-[11px] text-text-dim">{m.extras_map_grades_saved()}</span>}
+      {unfit.length > 0 && (
+        <span className="text-[11px] text-danger">
+          {m.extras_map_grades_full({ max: RADIAL_MAX_SLICES, names: unfit.join(', ') })}
+        </span>
+      )}
     </div>
   )
 }

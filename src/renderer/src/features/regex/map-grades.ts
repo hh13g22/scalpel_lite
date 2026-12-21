@@ -153,13 +153,14 @@ function below(n: number): string {
   return parts.join('|')
 }
 
-/** One stash search per grade. S/A/B each need the rarity and no mod at or above their danger;
- *  trash is everything under B: low rarity or any deadly mod. */
+/** One stash search per grade. All need their rarity and no deadly mod; S also allows no dangerous
+ *  mod (annoying ones are fine: a high-rarity waystone is rarely harmless). Trash is everything
+ *  under B: low rarity or any deadly mod. */
 export function gradeSearches(t: GradeThresholds, lang: SearchLang = 'en'): Record<Grade, string> {
   const deadly = avoiding(['deadly'], lang).map((m) => m.regex)
   return {
-    S: search(t.s, avoiding(['deadly', 'dangerous', 'annoying'], lang), lang),
-    A: search(t.a, avoiding(['deadly', 'dangerous'], lang), lang),
+    S: search(t.s, avoiding(['deadly', 'dangerous'], lang), lang),
+    A: search(t.a, avoiding(['deadly'], lang), lang),
     B: search(t.b, avoiding(['deadly'], lang), lang),
     trash: `"${RARITY_LINE[lang]}.*\\+(${below(t.b)})%|${deadly.join('|')}"`,
   }

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DEFAULT_THRESHOLDS, gradeSearches } from '../../features/regex/map-grades'
 import { MapGrades } from './MapGrades'
+import { defaultSliceIcon } from '../../shared/radial-icons'
 
 const saveRegexPreset = vi.fn(async () => [])
 beforeEach(() => {
@@ -61,5 +62,41 @@ describe('MapGrades', () => {
       'Maps B+',
       'Maps Trash',
     ])
+    // A slice whose icon the user picked keeps it; new ones get their grade's icon.
+    expect(value.slices.map((s: { icon: string }) => s.icon)).toEqual([
+      'Filter',
+      'Search',
+      'Star',
+      'CheckOne',
+      'Delete',
+    ])
+  })
+
+  it('swaps the plain saved-search icon on grade slices added earlier', async () => {
+    const update = vi.fn()
+    const action = { kind: 'appmacro' as const, action: 'useSavedRegex', presetId: 'map-grade-b' }
+    const old = { id: 'rs-1', icon: defaultSliceIcon(action), label: 'Maps B+', action }
+    render(<MapGrades radialMenu={{ slices: [old] }} update={update} />)
+    fireEvent.click(screen.getByRole('button', { name: /add to radial/i }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1].slices[0].icon).toBe('CheckOne')
+  })
+
+  it('says which grades did not fit on a full radial menu', async () => {
+    const update = vi.fn()
+    const slices = Array.from({ length: 6 }, (_, i) => ({
+      id: `rs-${i}`,
+      icon: 'Filter',
+      label: `Slice ${i}`,
+      action: { kind: 'filter' as const },
+    }))
+    render(<MapGrades radialMenu={{ slices }} update={update} />)
+    fireEvent.click(screen.getByRole('button', { name: /add to radial/i }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1].slices.map((s: { label: string }) => s.label).slice(6)).toEqual([
+      'Maps S',
+      'Maps A+',
+    ])
+    expect(await screen.findByText(/Maps B\+, Maps Trash/)).toBeTruthy()
   })
 })

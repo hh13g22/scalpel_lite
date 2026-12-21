@@ -907,6 +907,7 @@
   "extras_map_grades_save": "Save searches",
   "extras_map_grades_radial": "Add to radial menu",
   "extras_map_grades_saved": "Saved. Open your map stash and pick a grade on the radial menu, or use them from the Regex tab's saved searches.",
+  "extras_map_grades_full": "The radial menu holds {max} slices, so these didn't fit: {names}. Remove a slice in Settings → Radial Menu, then press Add again.",
   "extras_campaign_title": "Campaign Points",
   "extras_campaign_blurb": "Tick each +2 passive point reward as you get it, so you can see which ones you skipped.",
   "extras_campaign_total": "{done} / {total} points",

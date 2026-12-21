@@ -907,6 +907,7 @@
   "extras_map_grades_save": "保存搜索",
   "extras_map_grades_radial": "添加到轮盘菜单",
   "extras_map_grades_saved": "已保存。打开地图仓库，在轮盘菜单中选择一个评级，或在正则标签页的已保存搜索中使用。",
+  "extras_map_grades_full": "轮盘菜单最多 {max} 个选项，以下未能加入：{names}。请在 设置 → 轮盘菜单 中移除一个选项，然后再次点击添加。",
   "extras_campaign_title": "剧情天赋点",
   "extras_campaign_blurb": "每拿到一个 +2 天赋点奖励就勾选一下，这样就能看出漏了哪些。",
   "extras_campaign_total": "{done} / {total} 点",

@@ -46,9 +46,10 @@ describe('map grades', () => {
   it('puts rich, clean maps in S, A and B', () => {
     expect(grades(waystone(50, FREE))).toEqual(['S', 'A', 'B'])
   })
-  it('drops a map one grade per worse mod', () => {
-    expect(grades(waystone(50, ANNOYING))).toEqual(['A', 'B'])
-    expect(grades(waystone(50, DANGEROUS))).toEqual(['B'])
+  it('lets annoying mods into S and dangerous ones into A', () => {
+    expect(grades(waystone(50, ANNOYING))).toEqual(['S', 'A', 'B'])
+    expect(grades(waystone(50, DANGEROUS))).toEqual(['A', 'B'])
+    expect(grades(waystone(50, ANNOYING, DANGEROUS))).toEqual(['A', 'B'])
   })
   it('trashes deadly or poor maps', () => {
     expect(grades(waystone(50, DEADLY))).toEqual(['trash'])
@@ -107,8 +108,8 @@ describe('map grades in Chinese', () => {
   })
   it('grades Chinese waystones like English ones', () => {
     expect(grades(waystoneZh(50, '怪物受到的诅咒效果总增 -40%'))).toEqual(['S', 'A', 'B'])
-    expect(grades(waystoneZh(50, '怪物生命总增 20%'))).toEqual(['A', 'B'])
-    expect(grades(waystoneZh(50, '怪物造成等同于 17% 伤害的额外火焰伤害'))).toEqual(['B'])
+    expect(grades(waystoneZh(50, '怪物生命总增 20%'))).toEqual(['S', 'A', 'B'])
+    expect(grades(waystoneZh(50, '怪物造成等同于 17% 伤害的额外火焰伤害'))).toEqual(['A', 'B'])
     expect(grades(waystoneZh(50, '玩家周期性受到元素要害诅咒'))).toEqual(['trash'])
     expect(grades(waystoneZh(24, '怪物受到的诅咒效果总增 -40%'))).toEqual(['trash'])
   })
