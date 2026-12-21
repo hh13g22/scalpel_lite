@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WAYSTONE_MODS, getWaystoneMods } from '../waystone-mods'
+import { MISSING_FROM_POE_RE, WAYSTONE_MODS, getWaystoneMods } from '../waystone-mods'
 import { TABLET_MODS, getTabletMods } from '../tablet-mods'
 import { RELIC_MODS, getRelicMods } from '../relic-mods'
 import { WAYSTONE_MODS_TR } from './waystone-mods-tr'
@@ -13,11 +13,13 @@ function sampleRender(text: string, num: string): string {
 
 describe('PoE2 Turkish regex datasets (poe2db.tw/tr)', () => {
   it('covers 100% of Waystone, Tablet, and Relic mod IDs', () => {
-    expect(WAYSTONE_MODS.length).toBe(32)
+    // poe.re's 32 plus the 1.0 mods it doesn't list yet, which have no Turkish text.
+    expect(WAYSTONE_MODS.length).toBe(32 + MISSING_FROM_POE_RE.length)
     expect(TABLET_MODS.length).toBe(86)
     expect(RELIC_MODS.length).toBe(31)
 
     for (const mod of WAYSTONE_MODS) {
+      if (MISSING_FROM_POE_RE.includes(mod)) continue
       expect(WAYSTONE_MODS_TR[mod.id], `Missing Waystone mod ${mod.id}`).toBeDefined()
     }
     for (const mod of TABLET_MODS) {
@@ -30,7 +32,7 @@ describe('PoE2 Turkish regex datasets (poe2db.tw/tr)', () => {
 
   it('compiles, self-matches, and keeps collision-free translated tokens in Waystones', () => {
     const mods = getWaystoneMods('tr')
-    expect(mods).toHaveLength(32)
+    expect(mods).toHaveLength(32 + MISSING_FROM_POE_RE.length)
 
     for (const mod of mods) {
       const re = new RegExp(mod.regex, 'i')
@@ -41,7 +43,8 @@ describe('PoE2 Turkish regex datasets (poe2db.tw/tr)', () => {
       if (mod.translated) {
         expect(mod.regex).not.toContain('#')
         for (const other of mods) {
-          if (other.id === mod.id) continue
+          // A mod with no Turkish text yet shows in English in-game too, so nothing to collide with.
+          if (other.id === mod.id || MISSING_FROM_POE_RE.some((x) => x.id === other.id)) continue
           expect(
             re.test(sampleRender(other.text, '15')),
             `Waystone TR ${mod.id} ("${mod.regex}") collided with ${other.id} ("${other.text}")`,

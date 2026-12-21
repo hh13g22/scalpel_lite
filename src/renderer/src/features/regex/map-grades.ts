@@ -40,6 +40,8 @@ export const WAYSTONE_DANGER: Record<number, Danger> = {
   595280103: 'annoying', // Less cooldown recovery
   1985506203: 'free', // Less effect of curses on monsters
   [-1124567907]: 'free', // Monsters take less extra crit damage
+  [-1001]: 'dangerous', // Monsters fire additional projectiles (1.0)
+  [-1002]: 'annoying', // Rare monsters have an additional modifier (1.0)
 }
 
 /** Desecrated mods missing from poe2.re's list, as stash-search fragments: "deal no damage
@@ -90,6 +92,8 @@ export const WAYSTONE_ZH: Record<number, string> = {
   962514212: '药剂充能',
   595280103: '冷却回复',
   [-1315426303]: '护盾总回复',
+  [-1001]: '额外投射物',
+  [-1002]: '额外具有',
   [-1]: '不能造成伤害',
   [-2]: '死亡印记',
 }

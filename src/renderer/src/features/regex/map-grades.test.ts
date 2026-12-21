@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
+import { MISSING_FROM_POE_RE, WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
 import rareT15 from '@shared/crafting/__fixtures__/rare-waystone.txt?raw'
 import rareT1 from '@shared/crafting/__fixtures__/rare-waystone-t1.txt?raw'
 import cnWaystone from './__fixtures__/cn/rare-waystone.txt?raw'
@@ -41,6 +41,17 @@ const DEADLY =
   'Monsters have 102(80-120)% increased Critical Hit Chance\nMonsters have +13(11-15)% Critical Damage Bonus'
 
 describe('map grades', () => {
+  it('finds the 1.0 mods poe.re lacks, and only them', () => {
+    const sample = (text: string) => text.replace(/#/g, '15').replace(/\|/g, '\n')
+    for (const added of MISSING_FROM_POE_RE) {
+      expect(new RegExp(added.regex, 'i').test(sample(added.text)), added.text).toBe(true)
+      for (const other of WAYSTONE_MODS) {
+        if (other === added) continue
+        expect(new RegExp(added.regex, 'i').test(sample(other.text)), `${added.regex} in ${other.text}`).toBe(false)
+        expect(new RegExp(other.regex, 'i').test(sample(added.text)), `${other.regex} in ${added.text}`).toBe(false)
+      }
+    }
+  })
   it('rates every waystone mod the app knows', () => {
     for (const m of WAYSTONE_MODS) expect(WAYSTONE_DANGER[m.id], m.text).toBeDefined()
   })

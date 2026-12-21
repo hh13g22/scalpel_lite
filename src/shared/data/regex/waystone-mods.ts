@@ -51,7 +51,41 @@ function tokensToMods(data: WaystoneRegex[]): WaystoneMod[] {
   }))
 }
 
-export const WAYSTONE_MODS: WaystoneMod[] = tokensToMods(waystoneRegex)
+/** 1.0 waystone mods that poe.re's data (checked at 1.0.0.5.3) doesn't have yet. Hand-kept here, not
+ *  in the generated file, so `npm run sync-regex` can't drop them; delete an entry once poe.re
+ *  lists that mod. Ids are made up and must never change: saved presets store them. They have no
+ *  Turkish text yet, so Turkish mode shows them in English. */
+export const MISSING_FROM_POE_RE: WaystoneMod[] = [
+  {
+    id: -1001,
+    regex: 'l proj',
+    text: 'Monsters fire # additional Projectiles',
+    affix: 'SUFFIX',
+    ranges: [[2, 3]],
+    values: [2, 3],
+    tags: ['default'],
+    searchText: 'monsters fire additional projectiles',
+  },
+  {
+    id: -1002,
+    regex: 'l modi',
+    text: 'Rare Monsters have # additional Modifier',
+    affix: 'SUFFIX',
+    ranges: [[1, 1]],
+    values: [1],
+    tags: ['default'],
+    searchText: 'rare monsters additional modifier',
+  },
+]
+
+/** poe.re fragments that also match a mod in MISSING_FROM_POE_RE, narrowed: "fir" (Extra Fire) is
+ *  found in "Monsters fire # additional Projectiles". Drop an entry when poe.re fixes it. */
+const NARROWED: Record<number, string> = { [-1591080103]: 'a fir' }
+
+export const WAYSTONE_MODS: WaystoneMod[] = [
+  ...tokensToMods(waystoneRegex).map((m) => (NARROWED[m.id] ? { ...m, regex: NARROWED[m.id] } : m)),
+  ...MISSING_FROM_POE_RE,
+]
 
 export function getWaystoneMods(lang: RegexLanguage = 'en'): WaystoneMod[] {
   if (lang === 'en') return WAYSTONE_MODS
