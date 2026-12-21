@@ -32,9 +32,9 @@ describe('MapGrades', () => {
 
   it('uses the thresholds typed in', async () => {
     render(<MapGrades radialMenu={undefined} update={vi.fn()} />)
-    fireEvent.change(screen.getByLabelText('B'), { target: { value: '30' } })
+    fireEvent.change(screen.getByLabelText('B Pack Size'), { target: { value: '30' } })
     fireEvent.click(screen.getByRole('button', { name: /save searches/i }))
-    const b = gradeSearches({ ...DEFAULT_THRESHOLDS, b: 30 }).B
+    const b = gradeSearches({ ...DEFAULT_THRESHOLDS, b: { ...DEFAULT_THRESHOLDS.b, packSize: 30 } }).B
     await waitFor(() =>
       expect(saveRegexPreset).toHaveBeenCalledWith(expect.objectContaining({ id: 'map-grade-b', regex: b })),
     )
@@ -66,20 +66,20 @@ describe('MapGrades', () => {
     expect(value.slices.map((s: { icon: string }) => s.icon)).toEqual([
       'Filter',
       'Search',
-      'Star',
-      'CheckOne',
+      'GradeA',
+      'GradeB',
       'Delete',
     ])
   })
 
-  it('swaps the plain saved-search icon on grade slices added earlier', async () => {
+  it('swaps the old icons on grade slices added earlier', async () => {
     const update = vi.fn()
     const action = { kind: 'appmacro' as const, action: 'useSavedRegex', presetId: 'map-grade-b' }
     const old = { id: 'rs-1', icon: defaultSliceIcon(action), label: 'Maps B+', action }
     render(<MapGrades radialMenu={{ slices: [old] }} update={update} />)
     fireEvent.click(screen.getByRole('button', { name: /add to radial/i }))
     await waitFor(() => expect(update).toHaveBeenCalled())
-    expect(update.mock.calls[0][1].slices[0].icon).toBe('CheckOne')
+    expect(update.mock.calls[0][1].slices[0].icon).toBe('GradeB')
   })
 
   it('says which grades did not fit on a full radial menu', async () => {
@@ -98,5 +98,16 @@ describe('MapGrades', () => {
       'Maps A+',
     ])
     expect(await screen.findByText(/Maps B\+, Maps Trash/)).toBeTruthy()
+  })
+
+  it('swaps the Trophy, Star and Check icons of the previous version for letters', async () => {
+    const update = vi.fn()
+    const action = { kind: 'appmacro' as const, action: 'useSavedRegex', presetId: 'map-grade-s' }
+    render(
+      <MapGrades radialMenu={{ slices: [{ id: 'rs-1', icon: 'Trophy', label: 'Maps S', action }] }} update={update} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /add to radial/i }))
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    expect(update.mock.calls[0][1].slices[0].icon).toBe('GradeS')
   })
 })

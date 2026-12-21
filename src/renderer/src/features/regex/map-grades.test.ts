@@ -18,8 +18,21 @@ function stashSearchMatches(search: string, item: string): boolean {
   })
 }
 
-const waystone = (rarity: number, ...mods: string[]): string =>
-  `Item Class: Waystones\nRarity: Rare\nGrim Haven\nWaystone (Tier 15)\n--------\nWaystone Tier: 15\nItem Rarity: +${rarity}% (augmented)\n--------\n${mods.join('\n')}\n`
+/** A waystone with the given reward lines (a missing number leaves the line out) and mods. */
+const waystone = (
+  rarity: number | null,
+  mods: string[],
+  other: { monsterRarity?: number; pack?: number } = {},
+): string =>
+  [
+    'Item Class: Waystones\nRarity: Rare\nGrim Haven\nWaystone (Tier 15)\n--------\nWaystone Tier: 15',
+    rarity !== null && `Item Rarity: +${rarity}% (augmented)`,
+    other.pack !== undefined && `Pack Size: +${other.pack}% (augmented)`,
+    other.monsterRarity !== undefined && `Monster Rarity: +${other.monsterRarity}% (augmented)`,
+    `--------\n${mods.join('\n')}\n`,
+  ]
+    .filter(Boolean)
+    .join('\n')
 
 const FREE = '35% less effect of Curses on Monsters'
 const ANNOYING = '26% more Monster Life'
@@ -43,32 +56,33 @@ describe('map grades', () => {
       .filter(([, q]) => stashSearchMatches(q, item))
       .map(([g]) => g)
 
-  it('puts rich, clean maps in S, A and B', () => {
-    expect(grades(waystone(50, FREE))).toEqual(['S', 'A', 'B'])
+  it('lets the reward pay for dangerous mods', () => {
+    expect(grades(waystone(50, [FREE]))).toEqual(['S', 'A', 'B'])
+    expect(grades(waystone(50, [ANNOYING, DANGEROUS]))).toEqual(['S', 'A', 'B'])
+    expect(grades(waystone(30, [DANGEROUS]))).toEqual(['A', 'B'])
+    expect(grades(waystone(12, [DANGEROUS]))).toEqual(['B'])
   })
-  it('lets annoying mods into S and dangerous ones into A', () => {
-    expect(grades(waystone(50, ANNOYING))).toEqual(['S', 'A', 'B'])
-    expect(grades(waystone(50, DANGEROUS))).toEqual(['A', 'B'])
-    expect(grades(waystone(50, ANNOYING, DANGEROUS))).toEqual(['A', 'B'])
+  it('counts Monster Rarity and Pack Size as reward too', () => {
+    expect(grades(waystone(null, [DANGEROUS], { monsterRarity: 45 }))).toEqual(['A', 'B'])
+    expect(grades(waystone(5, [ANNOYING], { pack: 26 }))).toEqual(['A', 'B'])
+    expect(grades(waystone(null, [ANNOYING], { pack: 13 }))).toEqual(['B'])
+    expect(grades(waystone(134, [FREE]))).toEqual(['S', 'A', 'B'])
   })
-  it('trashes deadly or poor maps', () => {
-    expect(grades(waystone(50, DEADLY))).toEqual(['trash'])
-    expect(grades(waystone(24, FREE))).toEqual(['trash'])
-    expect(grades(waystone(9, FREE))).toEqual(['trash'])
+  it('leaves low-reward clean maps as C: in no search', () => {
+    expect(grades(waystone(5, [FREE]))).toEqual([])
+    expect(grades(waystone(null, []))).toEqual([])
   })
-  it('uses the rarity thresholds', () => {
-    expect(grades(waystone(40, FREE))).toEqual(['A', 'B'])
-    expect(grades(waystone(25, FREE))).toEqual(['B'])
-    expect(grades(waystone(134, FREE))).toEqual(['S', 'A', 'B'])
-  })
-  it('trashes the desecrated no-damage mod', () => {
-    expect(grades(waystone(50, 'Players and their Minions deal no damage for 3 out of every 10 seconds'))).toEqual([
+  it('trashes a deadly mod unless the rarity pays for it', () => {
+    expect(grades(waystone(20, [DEADLY]))).toEqual(['trash'])
+    expect(grades(waystone(null, [DEADLY], { pack: 30 }))).toEqual(['trash'])
+    expect(grades(waystone(50, [DEADLY]))).toEqual([])
+    expect(grades(waystone(9, ['Players and their Minions deal no damage for 3 out of every 10 seconds']))).toEqual([
       'trash',
     ])
   })
   it('grades real copied waystones', () => {
-    // T15 +34% with Elemental Weakness; T1 +14% with monster crit: both trash.
-    expect(grades(rareT15)).toEqual(['trash'])
+    // T15 +34% with Elemental Weakness: rich enough for C. T1 +14% with monster crit: trash.
+    expect(grades(rareT15)).toEqual([])
     expect(grades(rareT1)).toEqual(['trash'])
   })
 })
@@ -100,21 +114,21 @@ describe('map grades in Chinese', () => {
     Object.entries(s)
       .filter(([, q]) => stashSearchMatches(q, item))
       .map(([g]) => g)
-  const waystoneZh = (rarity: number, ...mods: string[]): string =>
-    `物品类别: 引路石\n稀有度: 稀有\n扭曲之路\n引路石（ 15 阶）\n--------\n物品稀有度: +${rarity}% (augmented)\n--------\n${mods.join('\n')}\n`
+  const waystoneZh = (rarity: number, mods: string[], pack?: number): string =>
+    `物品类别: 引路石\n稀有度: 稀有\n扭曲之路\n引路石（ 15 阶）\n--------\n物品稀有度: +${rarity}% (augmented)\n${pack === undefined ? '' : `怪物群规模: +${pack}% (augmented)\n`}--------\n${mods.join('\n')}\n`
 
   it('keeps every search inside the stash search limit', () => {
     for (const [grade, q] of Object.entries(s)) expect(q.length, grade).toBeLessThanOrEqual(250)
   })
   it('grades Chinese waystones like English ones', () => {
-    expect(grades(waystoneZh(50, '怪物受到的诅咒效果总增 -40%'))).toEqual(['S', 'A', 'B'])
-    expect(grades(waystoneZh(50, '怪物生命总增 20%'))).toEqual(['S', 'A', 'B'])
-    expect(grades(waystoneZh(50, '怪物造成等同于 17% 伤害的额外火焰伤害'))).toEqual(['A', 'B'])
-    expect(grades(waystoneZh(50, '玩家周期性受到元素要害诅咒'))).toEqual(['trash'])
-    expect(grades(waystoneZh(24, '怪物受到的诅咒效果总增 -40%'))).toEqual(['trash'])
+    expect(grades(waystoneZh(50, ['怪物造成等同于 17% 伤害的额外火焰伤害']))).toEqual(['S', 'A', 'B'])
+    expect(grades(waystoneZh(5, ['怪物生命总增 20%'], 26))).toEqual(['A', 'B'])
+    expect(grades(waystoneZh(5, ['怪物受到的诅咒效果总增 -40%']))).toEqual([])
+    expect(grades(waystoneZh(20, ['玩家周期性受到元素要害诅咒']))).toEqual(['trash'])
+    expect(grades(waystoneZh(50, ['玩家周期性受到元素要害诅咒']))).toEqual([])
   })
   it('grades a real copied Chinese waystone', () => {
-    // +52% rarity, but Elemental Weakness is deadly.
-    expect(grades(cnWaystone)).toEqual(['trash'])
+    // +52% rarity pays for its Elemental Weakness: C.
+    expect(grades(cnWaystone)).toEqual([])
   })
 })

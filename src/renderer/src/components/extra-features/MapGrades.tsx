@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { m } from '@shared/paraglide/messages.js'
 import { RADIAL_MAX_SLICES, type RadialAction, type RadialMenuSettings } from '@shared/contracts/radial'
 import type { AppSettings, RegexPreset } from '@shared/types'
-import { DEFAULT_THRESHOLDS, type Grade, type GradeThresholds, gradeSearches } from '../../features/regex/map-grades'
+import {
+  DEFAULT_THRESHOLDS,
+  type Grade,
+  type GradeThresholds,
+  gradeSearches,
+  type Reward,
+} from '../../features/regex/map-grades'
 import { usePersistedJSON } from '../../features/regex/mapmods-helpers'
 import { useCurrentLocale } from '../../shared/locale'
 import { newSliceId } from '../../features/settings/tabs/radial/seed'
@@ -10,11 +16,13 @@ import { defaultSliceIcon } from '../../shared/radial-icons'
 import { TextInput } from '../primitives/TextInput'
 
 const GRADES: { grade: Grade; id: string; name: string; color: string; icon: string }[] = [
-  { grade: 'S', id: 'map-grade-s', name: 'Maps S', color: '#e8b64c', icon: 'Trophy' },
-  { grade: 'A', id: 'map-grade-a', name: 'Maps A+', color: '#6ccf6c', icon: 'Star' },
-  { grade: 'B', id: 'map-grade-b', name: 'Maps B+', color: '#5aa7e8', icon: 'CheckOne' },
+  { grade: 'S', id: 'map-grade-s', name: 'Maps S', color: '#e8b64c', icon: 'GradeS' },
+  { grade: 'A', id: 'map-grade-a', name: 'Maps A+', color: '#6ccf6c', icon: 'GradeA' },
+  { grade: 'B', id: 'map-grade-b', name: 'Maps B+', color: '#5aa7e8', icon: 'GradeB' },
   { grade: 'trash', id: 'map-grade-trash', name: 'Maps Trash', color: '#c05050', icon: 'Delete' },
 ]
+
+const OLD_ICONS = [defaultSliceIcon({ kind: 'appmacro', action: 'useSavedRegex' }), 'Trophy', 'Star', 'CheckOne']
 
 interface Props {
   radialMenu: RadialMenuSettings | undefined
@@ -23,7 +31,8 @@ interface Props {
 
 /** Saves a stash search per map grade (S, A+, B+, Trash) and can put them on the radial menu. */
 export function MapGrades({ radialMenu, update }: Props): JSX.Element {
-  const [t, setT] = usePersistedJSON<GradeThresholds>('scalpel:map-grades', DEFAULT_THRESHOLDS)
+  // A new key: the old one held Item Rarity alone, from before reward lines counted.
+  const [t, setT] = usePersistedJSON<GradeThresholds>('scalpel:map-grades-2', DEFAULT_THRESHOLDS)
   const [saved, setSaved] = useState(false)
   const [unfit, setUnfit] = useState<string[]>([])
   // Chinese menus mean the Chinese game client, whose stash search needs Chinese text.
@@ -56,10 +65,10 @@ export function MapGrades({ radialMenu, update }: Props): JSX.Element {
     await save()
     const gradeOf = (a: RadialAction) =>
       a.kind === 'appmacro' && a.action === 'useSavedRegex' ? GRADES.find((g) => g.id === a.presetId) : undefined
-    // Slices added before grades had their own icons still show the plain saved-search icon.
+    // Slices added by earlier versions still show the plain saved-search icon or the old grade icons.
     const slices = (radialMenu?.slices ?? []).map((s) => {
       const g = gradeOf(s.action)
-      return g && s.icon === defaultSliceIcon(s.action) ? { ...s, icon: g.icon } : s
+      return g && OLD_ICONS.includes(s.icon) ? { ...s, icon: g.icon } : s
     })
     const added = GRADES.filter((g) => !slices.some((s) => gradeOf(s.action) === g)).map((g) => {
       const action: RadialAction = { kind: 'appmacro', action: 'useSavedRegex', presetId: g.id }
@@ -70,33 +79,58 @@ export function MapGrades({ radialMenu, update }: Props): JSX.Element {
     update('radialMenu', { ...radialMenu, slices: [...slices, ...added.slice(0, room)] })
   }
 
-  const field = (key: keyof GradeThresholds, label: string) => (
-    <label className="flex items-center gap-1.5 text-[11px]">
-      <span className="font-semibold w-3">{label}</span>
-      <TextInput
-        type="number"
-        aria-label={label}
-        min={1}
-        max={200}
-        value={t[key]}
-        onChange={(e) => {
-          setT({ ...t, [key]: Math.max(1, Number(e.target.value) || 1) })
-          setSaved(false)
-        }}
-        style={{ width: 52 }}
-      />
-      <span className="text-text-dim">%</span>
-    </label>
+  const num = (label: string, value: number, set: (v: number) => void) => (
+    <TextInput
+      type="number"
+      aria-label={label}
+      min={0}
+      max={300}
+      value={value}
+      onChange={(e) => {
+        set(Math.max(0, Number(e.target.value) || 0))
+        setSaved(false)
+      }}
+      style={{ width: 52 }}
+    />
   )
+  const REWARDS: [keyof Reward, string][] = [
+    ['rarity', m.extras_map_grades_item_rarity()],
+    ['monsterRarity', m.extras_map_grades_monster_rarity()],
+    ['packSize', m.extras_map_grades_pack_size()],
+  ]
+  const ROWS: ['s' | 'a' | 'b', string][] = [
+    ['s', 'S'],
+    ['a', 'A'],
+    ['b', 'B'],
+  ]
 
   return (
     <div className="flex flex-col gap-2">
       <span className="text-[11px] text-text-dim">{m.extras_map_grades_rarity()}</span>
-      <div className="flex gap-3">
-        {field('s', 'S')}
-        {field('a', 'A')}
-        {field('b', 'B')}
+      <div className="grid grid-cols-[16px_repeat(3,auto)] gap-x-3 gap-y-1 items-center self-start text-[11px]">
+        <span />
+        {REWARDS.map(([k, label]) => (
+          <span key={k} className="text-text-dim">
+            {label} %
+          </span>
+        ))}
+        {ROWS.map(([row, label]) => (
+          <Fragment key={row}>
+            <span className="font-semibold">{label}</span>
+            {REWARDS.map(([k, name]) => (
+              <span key={k}>
+                {num(`${label} ${name}`, t[row][k], (v) => setT({ ...t, [row]: { ...t[row], [k]: v } }))}
+              </span>
+            ))}
+          </Fragment>
+        ))}
       </div>
+      <label className="flex items-center gap-1.5 text-[11px]">
+        <span>{m.extras_map_grades_trash()}</span>
+        {num(m.extras_map_grades_trash(), t.trash, (v) => setT({ ...t, trash: v }))}
+        <span className="text-text-dim">%</span>
+      </label>
+      <span className="text-[11px] text-text-dim">{m.extras_map_grades_c()}</span>
       <div className="flex gap-2">
         <button onClick={() => void save()} className="text-[11px] text-accent self-start px-3 py-1.5">
           {m.extras_map_grades_save()}

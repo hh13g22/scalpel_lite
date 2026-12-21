@@ -138,10 +138,41 @@ import {
   Write,
 } from '@icon-park/react'
 import { pluginIdFromAction, RADIAL_PLUGIN_ICON, type RadialAction } from '@shared/contracts/radial'
+import type { Icon, IIconProps } from '@icon-park/react/lib/runtime'
 
-/** Curated IconPark subset for radial slices. Explicit record (not import *)
- *  so tree-shaking keeps the bundle to just these. */
+/** A bold letter drawn like an IconPark glyph (same props, painted with the primary fill) for
+ *  slices a letter says best: the map grades S, A and B. `x` and the shared `y` put the letter's
+ *  ink at the exact centre of the 48-unit box, measured from Segoe UI Black as rendered. */
+function letterBadge(letter: string, x: number): Icon {
+  return function LetterBadge({ size = '1em', fill, style }: IIconProps) {
+    const ink = (Array.isArray(fill) ? fill[0] : fill) ?? 'currentColor'
+    return (
+      <span style={style} aria-hidden>
+        <svg width={size} height={size} viewBox="0 0 48 48">
+          <text
+            x={x}
+            y="20.8"
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontFamily="'Segoe UI', sans-serif"
+            fontSize="50"
+            fontWeight="900"
+            fill={ink}
+          >
+            {letter}
+          </text>
+        </svg>
+      </span>
+    )
+  }
+}
+
+/** Curated IconPark subset for radial slices, plus the letter badges. Explicit record (not
+ *  import *) so tree-shaking keeps the bundle to just these. */
 export const RADIAL_ICONS = {
+  GradeS: letterBadge('S', 23.45),
+  GradeA: letterBadge('A', 24.2),
+  GradeB: letterBadge('B', 22.9),
   Setting,
   CloseSmall,
   ChartHistogram,

@@ -1,9 +1,9 @@
 import { WAYSTONE_MODS, type WaystoneMod } from '@shared/data/regex/waystone-mods'
-import { buildWaystoneRegex } from './waystone-engine'
 import { generateNumberRegex } from './waystone-number-regex'
 
 /** How much a waystone mod threatens the player. My call from player reports, not GGG data:
  *  deadly = one-shots or bricks most builds, dangerous = hurts, annoying = slows, free = nothing.
+ *  Only deadly changes a grade: every mod also adds reward, so the grades weigh reward instead.
  *  ponytail: hand-kept by poe2.re mod id; a new mod fails the "rates every mod" test. */
 export type Danger = 'deadly' | 'dangerous' | 'annoying' | 'free'
 
@@ -97,71 +97,58 @@ export const WAYSTONE_ZH: Record<number, string> = {
 /** Language of the game client the search is typed into. */
 export type SearchLang = 'en' | 'zh'
 
-/** The Item Rarity total line, as each client prints it ("Item Rarity: +34%", "物品稀有度: +34%"). */
-const RARITY_LINE: Record<SearchLang, string> = { en: 'm rar', zh: '物品稀有度' }
-
-export interface GradeThresholds {
-  /** Minimum Item Rarity % for each grade. */
-  s: number
-  a: number
-  b: number
+/** The reward lines a waystone shows, each as a short piece of its line in each client
+ *  ("Item Rarity: +34%", "Monster Rarity: +23%", "Pack Size: +17%"). */
+const LINES: Record<SearchLang, Record<keyof Reward, string>> = {
+  en: { rarity: 'm rar', monsterRarity: 'er rar', packSize: 'ack siz' },
+  zh: { rarity: '物品稀有度', monsterRarity: '怪物稀有度', packSize: '怪物群规模' },
 }
 
-export const DEFAULT_THRESHOLDS: GradeThresholds = { s: 45, a: 35, b: 25 }
+/** Minimum % on each reward line; meeting any one is enough. 0 leaves that line out. */
+export interface Reward {
+  rarity: number
+  monsterRarity: number
+  packSize: number
+}
+
+export interface GradeThresholds {
+  s: Reward
+  a: Reward
+  b: Reward
+  /** A map with a deadly mod is Trash unless its Item Rarity reaches this. */
+  trash: number
+}
+
+export const DEFAULT_THRESHOLDS: GradeThresholds = {
+  s: { rarity: 40, monsterRarity: 0, packSize: 0 },
+  a: { rarity: 25, monsterRarity: 40, packSize: 25 },
+  b: { rarity: 10, monsterRarity: 20, packSize: 12 },
+  trash: 30,
+}
 
 export type Grade = 'S' | 'A' | 'B' | 'trash'
 
-const avoiding = (levels: Danger[], lang: SearchLang): WaystoneMod[] =>
-  [...WAYSTONE_MODS.filter((m) => levels.includes(WAYSTONE_DANGER[m.id])), ...DEADLY_EXTRA].map((m) =>
-    lang === 'zh' ? { ...m, regex: WAYSTONE_ZH[m.id] } : m,
-  )
+const atLeast = (n: number): string => generateNumberRegex(String(n), false, true)
 
-function search(minRarity: number, avoid: WaystoneMod[], lang: SearchLang): string {
-  // The engine only knows the English rarity line, so the Chinese one is added here.
-  const rarity = lang === 'zh' ? ` "${RARITY_LINE.zh}.*${generateNumberRegex(String(minRarity), false, true)}%"` : ''
-  return buildSearch(lang === 'zh' ? 0 : minRarity, avoid) + rarity
-}
-
-function buildSearch(minRarity: number, avoid: WaystoneMod[]): string {
-  return buildWaystoneRegex({
-    mods: avoid,
-    tier: { min: 1, max: 16 },
-    corruption: { corrupted: false, uncorrupted: false },
-    rarity: { normal: false, magic: false, rare: false },
-    revives: { min: 0, max: 6 },
-    qualifiers: { delirious: false, anyPack: false },
-    quantities: { packSize: 0, monsterEffectiveness: 0, monsterRarity: 0, itemRarity: minRarity, dropChance: 0 },
-    selections: {
-      want: new Set(),
-      avoid: new Set(avoid.map((m) => m.id)),
-      wantMode: 'any',
-      wantValues: {},
-      avoidValues: {},
-    },
-    round10: false,
-    over100: true,
-  }).replace(/\s+/g, ' ')
-}
-
-/** Item Rarity values 0..n-1 as a regex alternation, e.g. 25 -> "\d|1\d|2[0-4]". */
-function below(n: number): string {
-  const tens = Math.floor((n - 1) / 10)
-  const last = (n - 1) % 10
-  const parts = [tens > 0 ? '\\d' : `[0-${last}]`]
-  if (tens > 1) parts.push(tens === 2 ? '1\\d' : `[1-${tens - 1}]\\d`)
-  if (tens > 0) parts.push(`${tens}[0-${last}]`)
-  return parts.join('|')
-}
-
-/** One stash search per grade. All need their rarity and no deadly mod; S also allows no dangerous
- *  mod (annoying ones are fine: a high-rarity waystone is rarely harmless). Trash is everything
- *  under B: low rarity or any deadly mod. */
+/** Grades weigh reward against risk: S, A and B each need enough reward and no deadly mod
+ *  (dangerous ones are the price of the reward). Trash is a deadly mod without the Item Rarity to
+ *  pay for it. Anything else is C: worth running for a node, and simply what the Trash search
+ *  leaves dark. */
 export function gradeSearches(t: GradeThresholds, lang: SearchLang = 'en'): Record<Grade, string> {
-  const deadly = avoiding(['deadly'], lang).map((m) => m.regex)
+  const deadly = [...WAYSTONE_MODS.filter((m) => WAYSTONE_DANGER[m.id] === 'deadly'), ...DEADLY_EXTRA]
+    .map((m) => (lang === 'zh' ? WAYSTONE_ZH[m.id] : m.regex))
+    .join('|')
+  const line = LINES[lang]
+  const grade = (r: Reward): string => {
+    const reward = (Object.keys(line) as (keyof Reward)[])
+      .filter((k) => r[k] > 0)
+      .map((k) => `${line[k]}.*${atLeast(r[k])}%`)
+    return [`"!${deadly}"`, reward.length ? `"${reward.join('|')}"` : ''].filter(Boolean).join(' ')
+  }
   return {
-    S: search(t.s, avoiding(['deadly', 'dangerous'], lang), lang),
-    A: search(t.a, avoiding(['deadly'], lang), lang),
-    B: search(t.b, avoiding(['deadly'], lang), lang),
-    trash: `"${RARITY_LINE[lang]}.*\\+(${below(t.b)})%|${deadly.join('|')}"`,
+    S: grade(t.s),
+    A: grade(t.a),
+    B: grade(t.b),
+    trash: `"${deadly}" "!${line.rarity}.*${atLeast(t.trash)}%"`,
   }
 }
