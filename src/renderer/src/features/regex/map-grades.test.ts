@@ -92,9 +92,20 @@ describe('map grades', () => {
     ])
   })
   it('grades real copied waystones', () => {
-    // T15 +34% with Elemental Weakness: rich enough for C. T1 +14% with monster crit: trash.
-    expect(grades(rareT15)).toEqual([])
+    // T15 +34% with Elemental Weakness: A. T1 +14% with monster crit: trash.
+    expect(grades(rareT15)).toEqual(['A', 'B'])
     expect(grades(rareT1)).toEqual(['trash'])
+  })
+  it('lets high rarity pay for Elemental Weakness: S', () => {
+    const chaosStone = [
+      'Item Class: Waystones\nRarity: Rare\nChaos Stone\nWaystone (Tier 15)\n--------\nWaystone Tier: 15',
+      'Revives Available: 2\nItem Rarity: +53% (augmented)\nWaystone Drop Chance: +65% (augmented)\n--------',
+      'Monsters deal 16(15-19)% of Damage as Extra Chaos',
+      'Players are periodically Cursed with Elemental Weakness',
+      'Monsters gain 15(12-25)% of maximum Life as Extra maximum Energy Shield',
+      'Area has patches of Chilled Ground',
+    ].join('\n')
+    expect(grades(chaosStone)).toEqual(['S', 'A', 'B'])
   })
 })
 
@@ -135,11 +146,13 @@ describe('map grades in Chinese', () => {
     expect(grades(waystoneZh(50, ['怪物造成等同于 17% 伤害的额外火焰伤害']))).toEqual(['S', 'A', 'B'])
     expect(grades(waystoneZh(5, ['怪物生命总增 20%'], 26))).toEqual(['A', 'B'])
     expect(grades(waystoneZh(5, ['怪物受到的诅咒效果总增 -40%']))).toEqual([])
-    expect(grades(waystoneZh(20, ['玩家周期性受到元素要害诅咒']))).toEqual(['trash'])
-    expect(grades(waystoneZh(50, ['玩家周期性受到元素要害诅咒']))).toEqual([])
+    const maxRes = texts.get(1522418316) as string
+    expect(grades(waystoneZh(20, [maxRes]))).toEqual(['trash'])
+    expect(grades(waystoneZh(50, [maxRes]))).toEqual([])
+    expect(grades(waystoneZh(50, ['玩家周期性受到元素要害诅咒']))).toEqual(['S', 'A', 'B'])
   })
   it('grades a real copied Chinese waystone', () => {
-    // +52% rarity pays for its Elemental Weakness: C.
-    expect(grades(cnWaystone)).toEqual([])
+    // +52% rarity pays for its Elemental Weakness: S.
+    expect(grades(cnWaystone)).toEqual(['S', 'A', 'B'])
   })
 })

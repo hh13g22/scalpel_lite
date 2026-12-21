@@ -12,7 +12,7 @@ export const WAYSTONE_DANGER: Record<number, Danger> = {
   [-1486983403]: 'deadly', // Monster damage penetrates elemental resistances
   1522418316: 'deadly', // -#% maximum player resistances
   [-1315426303]: 'deadly', // Players have less recovery of life and ES
-  [-1922408793]: 'deadly', // Cursed with Elemental Weakness
+  [-1922408793]: 'dangerous', // Cursed with Elemental Weakness: lowers resistances, which overcapped res absorbs
   457744569: 'dangerous', // Increased monster damage
   [-1591080103]: 'dangerous', // Extra fire
   [-1591163897]: 'dangerous', // Extra cold
