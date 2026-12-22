@@ -177,6 +177,7 @@ const store = new Store<AppSettings>({
     adaptiveDefaultsMode: 'eager',
     tradeAffixesPrechecked: 'default',
     tradePoe2CraftingReadyDefault: true,
+    tradeShowSearchLabels: true,
     chatCommands: [],
     appMacros: [],
     poeVersion: 2,
