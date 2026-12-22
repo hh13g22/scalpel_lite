@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { PoeItem } from '@shared/types'
 import rareCrossbow from '@shared/crafting/__fixtures__/rare-crossbow.txt?raw'
 import divineOrb from '@shared/crafting/__fixtures__/currency-divine.txt?raw'
+import rareHelmet from '@shared/crafting/__fixtures__/rare-helmet.txt?raw'
 import uniqueBelt from '@shared/crafting/__fixtures__/unique-belt.txt?raw'
 import { CraftPanel } from './CraftPanel'
 
@@ -120,6 +121,32 @@ describe('CraftPanel', () => {
       expect(screen.getByRole('button', { name })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Bloodvial of Komaki' }))
     expect(screen.getByTestId('uses-material').textContent).toContain('Bloodvial of Komaki')
+  })
+
+  it('reforges the modifier line that was clicked', () => {
+    const { rerender } = render(<CraftPanel item={asItem(rareHelmet)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Exalted Orb' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Reforging/ }))
+    expect(screen.getByTestId('reforge-hint')).toBeTruthy()
+    const life = () => screen.getByRole('button', { name: /\+115\(100-119\) to maximum Life/ })
+    const adds = (side: string) => document.querySelectorAll(`[data-side="${side}"] [title^="T"]`).length
+    fireEvent.click(life())
+    expect(life().getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByTestId('reforge-hint')).toBeNull()
+    expect(adds('prefixes')).toBeGreaterThan(0)
+    expect(adds('suffixes')).toBe(0)
+    // Another line takes over, and clicking it again clears it.
+    const crit = () => screen.getByRole('button', { name: /increased Critical Hit Chance/ })
+    fireEvent.click(crit())
+    expect(life().getAttribute('aria-pressed')).toBe('false')
+    expect(adds('prefixes')).toBe(0)
+    expect(adds('suffixes')).toBeGreaterThan(0)
+    fireEvent.click(crit())
+    expect(screen.getByTestId('reforge-hint')).toBeTruthy()
+    // A mark belongs to its item.
+    fireEvent.click(crit())
+    rerender(<CraftPanel item={asItem(rareCrossbow)} />)
+    expect(screen.getByTestId('reforge-hint')).toBeTruthy()
   })
 
   it('shows the Divine roll check instead of the affix lists when Divine is picked alone', () => {

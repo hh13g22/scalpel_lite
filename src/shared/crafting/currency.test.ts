@@ -309,9 +309,22 @@ describe('magic two-hand sword, both affixes taken', () => {
 })
 
 describe('reforging (Forgemarks, Bloodvials)', () => {
-  const ctx = (item: ParsedItem, itemClass = 'Gloves') => ({ itemClass, bloodforged: bloodforgedMods(item, data) })
-  const reforge = (item: ParsedItem, grade: Parameters<typeof applyCurrency>[3], itemClass = 'Gloves') =>
-    applyCurrency(item, possibleMods(item, data)!, 'reforge', grade, ctx(item, itemClass))
+  /** Reforges the item, with the modifier at `mark` picked. */
+  const reforge = (
+    item: ParsedItem,
+    grade: Parameters<typeof applyCurrency>[3],
+    { itemClass = 'Gloves', mark }: { itemClass?: string; mark?: number } = {},
+  ) => {
+    const without = { ...item, mods: item.mods.filter((_, i) => i !== mark) }
+    return applyCurrency(item, possibleMods(item, data)!, 'reforge', grade, {
+      itemClass,
+      mark:
+        mark === undefined
+          ? undefined
+          : { index: mark, possible: possibleMods(without, data)!, bloodforged: bloodforgedMods(without, data) },
+    })
+  }
+  const nth = (item: ParsedItem, kind: 'prefix' | 'suffix') => item.mods.findIndex((m) => m.kind === kind)
 
   it("only offers the materials of the item's kind", () => {
     const reforging = CURRENCIES.find((c) => c.id === 'reforge')!
@@ -327,38 +340,61 @@ describe('reforging (Forgemarks, Bloodvials)', () => {
     expect(reforge(gloves, 'normal').materials!.map((m) => m.name)).toEqual(['Scarlet Hide'])
     expect(reforge(gloves, 'perfect').materials!.map((m) => m.name)).toEqual(['Undying Hide'])
     expect(reforge(gloves, 'bloodmark').materials!.map((m) => m.name)).toEqual(['Bloodvial of Eldra'])
-    expect(reforge(gloves, 'bloodmark', 'Amulet').materials!.map((m) => m.name)).toEqual([
+    expect(reforge(gloves, 'bloodmark', { itemClass: 'Amulet' }).materials!.map((m) => m.name)).toEqual([
       'Bloodvial of Rithva',
       'Bloodvial of Sevira',
     ])
-    expect(reforge(gloves, 'normal', 'Bow').materials!.map((m) => m.name)).toEqual(['Crimson Iron'])
+    expect(reforge(gloves, 'normal', { itemClass: 'Bow' }).materials!.map((m) => m.name)).toEqual(['Crimson Iron'])
   })
 
   it("follows each material's rules", () => {
-    const forgemark = reforge(gloves, 'greater')
-    expect(forgemark.error).toBeUndefined()
-    expect(forgemark.minLevel).toBe(35)
-    expect([...forgemark.prefixes!, ...forgemark.suffixes!].every((f) => f.tiers.every((t) => t.level >= 35))).toBe(
-      true,
-    )
-    expect(forgemark.removable!.length).toBe(
-      gloves.mods.filter((m) => m.kind === 'prefix' || m.kind === 'suffix').length,
-    )
+    const affixes = gloves.mods.flatMap((m, i) => (m.kind === 'prefix' || m.kind === 'suffix' ? [i] : []))
+    expect(reforge(gloves, 'greater').error).toBeUndefined()
+    expect(reforge(gloves, 'greater').markable).toEqual(affixes)
+    // Basic Forgemarks: items of level 64 or less (jewels have one material, uncapped).
+    expect(reforge(gloves, 'normal').error).toMatch(/64 or less/)
+    expect(reforge({ ...gloves, itemLevel: 64 }, 'normal').error).toBeUndefined()
+    expect(reforge(gloves, 'normal', { itemClass: 'Jewel' }).error).toBeUndefined()
     // Upgrading: items of level 35 or less.
     expect(reforge(gloves, 'upgrading').error).toMatch(/35 or less/)
     expect(reforge({ ...gloves, itemLevel: 30 }, 'upgrading').error).toBeUndefined()
     // Fractured items and Normal items can't be marked.
     const fractured = { ...gloves, mods: gloves.mods.map((m, i) => (i === 0 ? { ...m, qualifier: 'Fractured' } : m)) }
-    expect(reforge(fractured, 'normal').error).toMatch(/Fractured/)
+    expect(reforge(fractured, 'greater').error).toMatch(/Fractured/)
     expect(reforge(asRarity('Normal', 0), 'normal').error).toMatch(/Magic or Rare/)
   })
 
-  it("Bloodmarks replace a suffix with a Bloodforged modifier of the item's kind", () => {
-    const blood = reforge(gloves, 'bloodmark')
+  it('lists nothing until a modifier is marked, then only its own side', () => {
+    const none = reforge(gloves, 'greater')
+    expect([none.prefixes, none.suffixes, none.removable]).toEqual([null, null, undefined])
+    const mark = nth(gloves, 'suffix')
+    const marked = reforge(gloves, 'greater', { mark })
+    expect(marked.prefixes).toBeNull()
+    expect(marked.removable).toEqual([mark])
+    expect(marked.suffixes!.length).toBeGreaterThan(3)
+    expect(marked.suffixes!.every((f) => f.kind === 'suffix' && f.tiers.every((t) => t.level >= 35))).toBe(true)
+  })
+
+  it('an Upgrading Forgemark gives the next tier, and nothing past tier 1', () => {
+    const low = { ...gloves, itemLevel: 30 }
+    const mark = nth(gloves, 'suffix') // Tier 5 Fire Resistance
+    const up = reforge(low, 'upgrading', { mark })
+    expect(up.suffixes!.map((f) => [f.type, f.tiers.map((t) => t.tier)])).toEqual([['FireResistance', [4]]])
+    const best = gloves.mods.findIndex((m) => m.kind === 'prefix' && m.tier === 1)
+    const stuck = reforge(low, 'upgrading', { mark: best })
+    expect(stuck.error).toMatch(/no higher tier/)
+    expect(stuck.markable).toContain(mark)
+  })
+
+  it("Bloodmarks replace a suffix with a Bloodforged modifier of the item's kind, equally likely", () => {
+    const blood = reforge(gloves, 'bloodmark', { mark: nth(gloves, 'suffix') })
     expect(blood.error).toBeUndefined()
     expect(blood.prefixes).toBeNull()
     expect(blood.suffixes!.some((f) => /Blind Effect/.test(f.tiers[0].text))).toBe(true)
-    expect(blood.removable!.every((i) => gloves.mods[i].kind === 'suffix')).toBe(true)
+    expect(blood.suffixes!.every((f) => f.tiers.length === 1 && f.tiers[0].weight === 1)).toBe(true)
+    expect(blood.markable!.every((i) => gloves.mods[i].kind === 'suffix')).toBe(true)
+    // A prefix can't be marked.
+    expect(reforge(gloves, 'bloodmark', { mark: nth(gloves, 'prefix') }).suffixes).toBeNull()
     expect(reforge({ ...gloves, itemLevel: 60 }, 'bloodmark').error).toMatch(/level 65/)
   })
 })

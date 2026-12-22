@@ -68,20 +68,25 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
   const [tips, setTips] = usePersistedJSON<boolean>('craft:tips', true, (v) => v !== false)
   const [omens, setOmens] = useState<string[]>([])
   const text = item?.originalItemText
-  // Omens are used up: each item starts without.
-  useEffect(() => setOmens([]), [text])
+  // Reforging: the modifier line clicked (its index in the item's mods).
+  const [mark, setMark] = useState<number | undefined>()
+  // Omens are used up and marks belong to one item: each item starts without.
+  useEffect(() => {
+    setOmens([])
+    setMark(undefined)
+  }, [text])
 
   const result = useMemo((): CraftResult | null => {
     if (!text) return null
-    const first = buildCraft(text, { ...stored, omens })
+    const first = buildCraft(text, { ...stored, omens, mark })
     // None of the user's picks works on this item: show the first basic orb that does
     // (Exalted first), without changing what's stored for the next item.
     if (!first.ok || !stored.currencies.length || stored.currencies.some((id) => !first.currencyErrors[id]))
       return first
     const usable = BASIC_CURRENCIES.filter((id) => !first.currencyErrors[id])
     const fallback = usable.includes('exalted') ? 'exalted' : usable[0]
-    return fallback ? buildCraft(text, { ...stored, currencies: [fallback], omens }) : first
-  }, [text, stored, omens])
+    return fallback ? buildCraft(text, { ...stored, currencies: [fallback], omens, mark }) : first
+  }, [text, stored, omens, mark])
 
   if (!item || !result) return <Message title={m.craft_empty_title()} body={m.craft_empty_body()} />
   if (!result.ok) return <Message title={failureText(result.reason, item)} />
@@ -182,7 +187,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
                   {uses && (
                     <span data-testid="uses-material" className="text-text-dim">
                       {' · '}
-                      {uses}
+                      {uses}.
                     </span>
                   )}
                   {danger && <span className="text-danger"> {danger}</span>}
@@ -194,6 +199,12 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
         )}
         {rolls && <RollsSection rolls={rolls} />}
         {r.noneApplies && !divineOnly && <Message title={m.craft_none_applies()} />}
+
+        {r.needsMark && (
+          <div data-testid="reforge-hint" className="px-[14px] py-2 text-[11px] text-accent border-b border-border">
+            {m.craft_mark_hint()}
+          </div>
+        )}
 
         {r.uniqueMods.length > 0 && !divineOnly && (
           <section className="px-[14px] py-2 border-b border-border">
@@ -209,7 +220,12 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
         {r.sides
           .filter((side) => !divineOnly && (side.slot.max > 0 || side.mods.length > 0))
           .map((side) => (
-            <SideSection key={side.key} side={side} columns={columns} />
+            <SideSection
+              key={side.key}
+              side={side}
+              columns={columns}
+              onMark={(index) => setMark((i) => (i === index ? undefined : index))}
+            />
           ))}
 
         {r.enchants.length > 0 && (

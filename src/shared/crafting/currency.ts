@@ -178,7 +178,7 @@ export const CURRENCIES: CurrencyDef[] = [
       'Conquerors of Wraeclast materials: mark modifiers of your choice, the Reforging Bench turns the marks into new Fractured modifiers',
     icon: iconByName('Crimson Iron'),
     grades: [
-      { id: 'normal', label: 'Forgemark' },
+      { id: 'normal', label: 'Forgemark', maxItemLevel: 64 },
       { id: 'greater', label: 'Greater', minLevel: 35 },
       { id: 'perfect', label: 'Perfect', minLevel: 50 },
       {
@@ -198,8 +198,8 @@ export const CURRENCIES: CurrencyDef[] = [
 
 // --- Reforging (Conquerors of Wraeclast) ------------------------------------------------------
 // From the items' own texts: each material marks a modifier of your choice on one kind of item.
-// Forgemarks become random Fractured modifiers of the item's usual pool (Greater: level 35+,
-// Perfect: level 50+), Upgrading Forgemarks raise the marked modifier's tier by one (items of
+// Forgemarks become random Fractured modifiers of the item's usual pool, on the same side (basic:
+// items of level 64 or less, Greater: level 35+, Perfect: level 50+), Upgrading Forgemarks raise the marked modifier's tier by one (items of
 // level 35 or less), Bloodmarks replace a suffix with an exclusive Bloodforged modifier (one per
 // item). An item with a Fractured modifier can't be marked.
 
@@ -288,7 +288,9 @@ export function reforgeMaterials(itemClass: string | undefined, grade: Grade): {
 export function gradesFor(currency: CurrencyDef, itemClass: string | undefined): GradeDef[] | undefined {
   if (currency.id !== 'reforge') return currency.grades
   const slot = reforgeSlot(itemClass)
-  return currency.grades?.filter((g) => slot && REFORGE_MATERIALS[slot][g.id])
+  const grades = currency.grades?.filter((g) => slot && REFORGE_MATERIALS[slot][g.id])
+  // Raw Bloodstone is the only material for jewels: the item level 64 cap is on the iron, hide and gold.
+  return slot === 'jewel' ? grades?.map((g) => ({ ...g, maxItemLevel: undefined })) : grades
 }
 
 // --- Omens: change what the next currency of a kind does --------------------------------------
@@ -382,6 +384,8 @@ export interface CurrencyOutcome {
   essences?: EssenceOption[]
   /** Abyssal bone to use on this item (desecration). */
   bone?: { name: string; icon: string }
+  /** Reforging: indexes (in item.mods) of the modifiers this material can mark. */
+  markable?: number[]
   /** Reforging: the material(s) to use on this item. */
   materials?: { name: string; icon: string }[]
   /** It removes or replaces existing modifiers to add its own (Chaos Orb…): shown in red. */
@@ -415,13 +419,21 @@ export interface CurrencyContext {
   fresh?: PossibleMods
   /** Desecration: desecrated mods that can roll on the item. */
   desecrated?: PossibleMods
-  /** Reforging: Bloodforged mods a Bloodmark can become on the item. */
-  bloodforged?: PossibleMods
+  /** Reforging: the modifier to mark, and what can roll once it's gone (its own family included). */
+  mark?: ReforgeMark
   /** Essences: every essence, and the item's class. */
   essences?: EssenceDef[]
   itemClass?: string
   /** Level of each of the item's modifiers (same order as item.mods), when known: Omen of Whittling. */
   modLevels?: (number | undefined)[]
+}
+
+export interface ReforgeMark {
+  /** Index in item.mods. */
+  index: number
+  possible: PossibleMods
+  /** Bloodforged mods a Bloodmark can become. */
+  bloodforged?: PossibleMods
 }
 
 const MAGIC_ESSENCE_TIERS: EssenceDef['tier'][] = ['lesser', 'normal', 'greater']
@@ -685,57 +697,56 @@ export function applyCurrency(
       const failWith = (error: string): CurrencyOutcome => ({ ...fail(error), materials })
       if (item.rarity !== 'Magic' && item.rarity !== 'Rare') return failWith('Needs a Magic or Rare item.')
       if (fractured.length > 0) return failWith("Items with a Fractured modifier can't be marked.")
-      const maxLevel = gradeDef(currency, grade)?.maxItemLevel
+      const maxLevel = gradesFor(currency, ctx.itemClass)?.find((g) => g.id === grade)?.maxItemLevel
       if (maxLevel && (item.itemLevel ?? 0) > maxLevel) return failWith(`Only on items of level ${maxLevel} or less.`)
       const reforgeNote = 'Revealed at the Reforging Bench.'
 
-      if (grade === 'upgrading') {
-        if (removableAffixes().length === 0) return failWith('No modifier to mark.')
-        return only('Upgrades the modifier you mark by one tier.', {
-          materials,
-          note: reforgeNote,
-        })
+      const upgrading = grade === 'upgrading'
+      const blood = grade === 'bloodmark'
+      if (blood && (item.itemLevel ?? 0) < 65)
+        return failWith('Bloodforged modifiers need an item of level 65 or more.')
+      const markable = removableAffixes((m) => !blood || m.kind === 'suffix')
+      if (markable.length === 0) return failWith(blood ? 'No suffix to mark.' : 'No modifier to mark.')
+      const mark = ctx.mark && markable.includes(ctx.mark.index) ? ctx.mark : undefined
+      const marked = mark && item.mods[mark.index]
+      // Nothing to list before a modifier is marked: the outcomes depend on which one goes.
+      if (!mark || !marked) return { prefixes: null, suffixes: null, minLevel, materials, markable, note: reforgeNote }
+
+      const key = marked.kind === 'prefix' ? 'prefixes' : 'suffixes'
+      let outcomes: ModFamily[]
+      let note: string
+      if (upgrading) {
+        const family = mark.possible[key].find((f) => f.allTiers.some((t) => t.name === marked.name))
+        const tier = family?.allTiers.find((t) => t.name === marked.name)?.tier
+        const next = family?.allTiers.find((t) => tier !== undefined && t.tier === tier - 1)
+        // Certain, so the one outcome carries all the weight.
+        if (!family || !next) return { ...failWith('The marked modifier has no higher tier.'), markable }
+        outcomes = [{ ...family, tiers: [{ ...next, weight: 1 }] }]
+        note = 'Raises the marked modifier by one tier.'
+      } else if (blood) {
+        // poe2db lists no weights for them, and the game data gives them all the same one.
+        outcomes = (mark.bloodforged?.suffixes ?? []).map((f) => ({
+          ...f,
+          tiers: f.tiers.map((t) => ({ ...t, weight: 1 })),
+        }))
+        if (outcomes.length === 0) return { ...failWith('No Bloodforged modifier can roll on this item.'), markable }
+        note = 'One per item: becomes one of these Bloodforged modifiers, Fractured.'
+        if (slot === 'amulet') note += ' Both Bloodvials work on amulets: this lists every Bloodforged amulet modifier.'
+      } else {
+        outcomes = filterByLevel(mark.possible[key], minLevel)
+        if (outcomes.length === 0)
+          return { ...failWith(`No ${marked.kind} of level ${minLevel}+ can roll on this item.`), markable }
+        note = `Becomes one of these ${key}, Fractured (the marked modifier can come back).`
       }
-      if (grade === 'bloodmark') {
-        const marked = removableAffixes((m) => m.kind === 'suffix')
-        if (marked.length === 0) return failWith('No suffix to mark.')
-        const suffixes = ctx.bloodforged?.suffixes ?? []
-        if (suffixes.length === 0)
-          return failWith(
-            (item.itemLevel ?? 0) < 65
-              ? 'Bloodforged modifiers need an item of level 65 or more.'
-              : 'No Bloodforged modifier can roll on this item.',
-          )
-        const notes = ['One per item: becomes one of these Bloodforged modifiers, Fractured.', reforgeNote]
-        if (slot === 'amulet')
-          notes.push('Both Bloodvials work on amulets: this lists every Bloodforged amulet modifier.')
-        return {
-          prefixes: null,
-          suffixes,
-          minLevel,
-          materials,
-          destructive: true,
-          removable: marked,
-          removal: 'Replaces a suffix of your choice with a Bloodmark.',
-          note: notes.join(' '),
-        }
-      }
-      const marked = removableAffixes()
-      if (marked.length === 0) return failWith('No modifier to mark.')
-      const markedKind = (kind: 'prefix' | 'suffix') => marked.some((i) => item.mods[i].kind === kind)
-      const prefixes = markedKind('prefix') ? filterByLevel(possible.prefixes, minLevel) : null
-      const suffixes = markedKind('suffix') ? filterByLevel(possible.suffixes, minLevel) : null
-      if (minLevel > 0 && !prefixes?.length && !suffixes?.length)
-        return failWith(`No modifier of level ${minLevel}+ can roll on this item.`)
       return {
-        prefixes,
-        suffixes,
+        prefixes: key === 'prefixes' ? outcomes : null,
+        suffixes: key === 'suffixes' ? outcomes : null,
         minLevel,
         materials,
+        markable,
         destructive: true,
-        removable: marked,
-        removal: 'Replaces the modifiers you mark (any number) with Forgemarks.',
-        note: `Each becomes a random Fractured modifier of the same kind from these (the marked family can come back). ${reforgeNote}`,
+        removable: [mark.index],
+        note: `${note} ${reforgeNote}`,
       }
     }
     case 'alch':

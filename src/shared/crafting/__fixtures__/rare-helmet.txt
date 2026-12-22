@@ -1,0 +1,21 @@
+Item Class: Helmets
+Rarity: Rare
+Kraken Halo
+Death Mask
+--------
+Requires: Level 82
+--------
+Item Level: 82
+--------
+{ Prefix Modifier "Hoarder's" (Tier: 1) }
+19(16-19)% increased Rarity of Items found
+{ Prefix Modifier "Illusory" (Tier: 1) — Evasion, Energy Shield }
+98(92-100)% increased Evasion and Energy Shield
+{ Prefix Modifier "Rotund" (Tier: 4) — Life }
++115(100-119) to maximum Life
+{ Suffix Modifier "of Tzteosh" (Tier: 1) — Elemental, Fire, Resistance }
++44(41-45)% to Fire Resistance
+{ Suffix Modifier "of Haast" (Tier: 1) — Elemental, Cold, Resistance }
++41(41-45)% to Cold Resistance
+{ Suffix Modifier "of Calamity" (Tier: 2) — Critical }
+27(25-29)% increased Critical Hit Chance

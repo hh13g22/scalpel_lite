@@ -18,6 +18,7 @@ import {
   filterByLevel,
   type EssenceOption,
   type Grade,
+  type GradeDef,
   gradesFor,
 } from './currency'
 import { modData } from './mod-data'
@@ -46,6 +47,8 @@ export interface CraftSelection {
   currencies: CurrencyId[]
   grades: Partial<Record<CurrencyId, Grade>>
   omens: string[]
+  /** Reforging: index (in item.mods) of the modifier to mark. */
+  mark?: number
 }
 
 export interface PickedCurrency {
@@ -63,6 +66,10 @@ export interface CurrentMod {
   fractured: boolean
   /** Picked currencies that may remove it, with their chance when random. */
   removedBy?: { id: CurrencyId; chance?: number }[]
+  /** Reforging is picked and can mark it. */
+  markable: boolean
+  /** It is the modifier marked for reforging. */
+  marked: boolean
   /** A picked Fracturing Orb's chance to fracture it. */
   fractureChance?: number
 }
@@ -95,6 +102,8 @@ export type CraftResult =
       picked: PickedCurrency[]
       /** Why each currency can't be used on this item (none: usable). */
       currencyErrors: Partial<Record<CurrencyId, string>>
+      /** Reforging is picked but no modifier is marked yet. */
+      needsMark: boolean
       /** Currencies are ticked but none can be used on this item. */
       noneApplies: boolean
       /** One adding currency (or none): the chance of each listed family. */
@@ -118,10 +127,19 @@ const SIDE = { prefixes: 'prefix', suffixes: 'suffix' } as const
 const CRAFTABLE_RARITIES = ['Normal', 'Magic', 'Rare', 'Unique']
 
 /** The grade picked for a currency, if it exists for this item (Reforging materials depend on it). */
-function gradeOf(id: CurrencyId, sel: CraftSelection, itemClass: string | undefined): Grade {
+function gradeOf(
+  id: CurrencyId,
+  picked: Grade | undefined,
+  itemClass: string | undefined,
+  itemLevel: number | undefined,
+): Grade {
   const currency = currencyById(id)
-  const grade = sel.grades[id]
-  return grade && (gradesFor(currency, itemClass) ?? []).some((g) => g.id === grade) ? grade : defaultGrade(currency)
+  const grades = gradesFor(currency, itemClass) ?? []
+  if (picked && grades.some((g) => g.id === picked)) return picked
+  const usual = defaultGrade(currency)
+  // The usual grade may be capped below this item's level (basic Forgemarks): take one that isn't.
+  const fits = (g?: GradeDef) => !g?.maxItemLevel || (itemLevel ?? 0) <= g.maxItemLevel
+  return fits(grades.find((g) => g.id === usual)) ? usual : (grades.find(fits)?.id ?? usual)
 }
 
 export function buildCraft(text: string, sel: CraftSelection): CraftResult {
@@ -137,10 +155,19 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   const slots = affixSlots(item)
   const itemClass = data.bases[possible.baseName]?.itemClass
   const modTiers = currentModTiers(item, data)
+  // The marked modifier is gone before its replacement rolls: work the pools out without it.
+  const unmarked =
+    sel.mark !== undefined && item.mods[sel.mark]
+      ? { ...item, mods: item.mods.filter((_, i) => i !== sel.mark) }
+      : undefined
+  const afterMark = unmarked && possibleMods(unmarked, data)
   const baseContext: CurrencyContext = {
     corruptions: corruptionFamilies(possible.baseName, data),
     desecrated: desecratedMods(item, data),
-    bloodforged: bloodforgedMods(item, data),
+    mark:
+      unmarked && afterMark
+        ? { index: sel.mark!, possible: afterMark, bloodforged: bloodforgedMods(unmarked, data) }
+        : undefined,
     essences: data.essences,
     itemClass,
     fresh: item.rarity === 'Magic' ? (possibleMods({ ...item, mods: [] }, data) ?? undefined) : undefined,
@@ -148,7 +175,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   }
 
   const picked: PickedCurrency[] = AVAILABLE_CURRENCIES.filter((c) => sel.currencies.includes(c.id)).map((c) => {
-    const grade = gradeOf(c.id, sel, itemClass)
+    const grade = gradeOf(c.id, sel.grades[c.id], itemClass, item.itemLevel)
     return {
       currency: c,
       grade,
@@ -160,11 +187,20 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     : null
   const currencyErrors: Partial<Record<CurrencyId, string>> = {}
   for (const c of AVAILABLE_CURRENCIES) {
-    const error = applyCurrency(item, possible, c.id, defaultGrade(c), baseContext).error
+    const error = applyCurrency(
+      item,
+      possible,
+      c.id,
+      gradeOf(c.id, undefined, itemClass, item.itemLevel),
+      baseContext,
+    ).error
     if (error) currencyErrors[c.id] = error
   }
   const noneApplies = picked.length > 0 && !picked.some((p) => !p.outcome.error)
   const adding = picked.filter((p) => !p.outcome.error && (p.outcome.prefixes || p.outcome.suffixes))
+
+  // Kept when the marked modifier can't become anything: another one still can.
+  const markable = picked.find((p) => p.outcome.markable)?.outcome.markable ?? []
 
   // Modifiers the picked currencies may remove or fracture.
   const removable = new Map<number, { id: CurrencyId; chance?: number }[]>()
@@ -188,6 +224,8 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
         tiers: modTiers[index],
         fractured: !!mod.qualifier?.includes('Fractured'),
         removedBy: removable.get(index),
+        markable: markable.includes(index),
+        marked: markable.includes(index) && index === sel.mark,
         fractureChance: fracturable.get(index),
       }))
       .filter(({ mod }) => mod.kind === SIDE[key]),
@@ -201,7 +239,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     return !item.corrupted && !item.sanctified && !item.mirrored && item.rarity !== 'Unique'
   }
   const titleOf = (side: ReturnType<typeof sideOf>): string => {
-    if (combined) return 'Can add'
+    if (combined) return adding.length === 1 && adding[0].currency.id === 'reforge' ? 'Can become' : 'Can add'
     if (side.slot.used < side.slot.max) return 'Can roll'
     if (item.rarity === 'Normal') return 'Can roll after an upgrade (Transmutation or Alchemy Orb)'
     if (!canBeRare(item)) return 'Can roll after removing a mod (Orb of Annulment)'
@@ -283,7 +321,16 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
       ? null
       : adding.map(({ currency: { id }, outcome }) => {
           if (id === 'desecrate') return { id, chances: null }
-          if (id === 'chaos') return { id, chances: chaosOf(outcome) }
+          if (id === 'chaos') {
+            // Every listed family: the other currency may list one a Chaos Orb can bring back too.
+            const adds = (kind: AffixKind) => listed.filter((s) => s.kind === kind).flatMap((s) => s.adds)
+            const chances = chaosFor(outcome.removable ?? [], outcome.minLevel, {
+              prefix: adds('prefix'),
+              suffix: adds('suffix'),
+            })
+            for (const [key, f] of chances?.families ?? []) if (f.chance === 0) chances?.families.delete(key)
+            return { id, chances }
+          }
           const own = listed
             .flatMap((s) => s.adds)
             .filter((f) => f.tiersBy?.[id]?.length)
@@ -299,6 +346,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     sides,
     picked,
     currencyErrors,
+    needsMark: markable.length > 0 && !markable.includes(sel.mark ?? -1),
     noneApplies,
     chances,
     chancesBy,
@@ -311,9 +359,10 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   }
 }
 
-/** "12 %", "≥ 3.4 %" (some tiers have no known weight), or "?" (no known weight). */
+/** "12 %", "≥ 3.4 %" (some tiers have no known weight), "?" (no known weight), or "–" (can't add it). */
 export function chanceLabel(family: Pick<ModFamily, 'kind' | 'type'>, chances: Chances | null | undefined): string {
   const c = chances?.families.get(familyKey(family))
+  if (chances && !c) return '–'
   return c?.chance === undefined ? '?' : (c.partial ? '≥ ' : '') + formatChance(c.chance)
 }
 

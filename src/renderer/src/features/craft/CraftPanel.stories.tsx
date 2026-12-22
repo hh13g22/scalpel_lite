@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import rareCrossbow from '@shared/crafting/__fixtures__/rare-crossbow.txt?raw'
 import rareGloves from '@shared/crafting/__fixtures__/rare-gloves.txt?raw'
+import rareHelmet from '@shared/crafting/__fixtures__/rare-helmet.txt?raw'
 import magicSword from '@shared/crafting/__fixtures__/magic-sword.txt?raw'
 import uniqueBelt from '@shared/crafting/__fixtures__/unique-belt.txt?raw'
 import type { PoeItem } from '@shared/types'
@@ -24,6 +25,8 @@ const item = (text: string) => ({ originalItemText: text, baseType: '' }) as Poe
 
 export const RareWithRoom: Story = { args: { item: item(rareCrossbow) } }
 export const RareFull: Story = { args: { item: item(rareGloves) } }
+/** Pick Reforging, then click a modifier line. */
+export const RareHelmet: Story = { args: { item: item(rareHelmet) } }
 export const Magic: Story = { args: { item: item(magicSword) } }
 export const Unique: Story = { args: { item: item(uniqueBelt) } }
 export const NothingCopied: Story = { args: { item: null } }

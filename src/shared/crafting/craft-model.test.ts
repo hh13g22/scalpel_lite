@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import rareCrossbow from './__fixtures__/rare-crossbow.txt?raw'
 import rareGloves from './__fixtures__/rare-gloves.txt?raw'
+import rareHelmet from './__fixtures__/rare-helmet.txt?raw'
 import uniqueBelt from './__fixtures__/unique-belt.txt?raw'
 import divineOrb from './__fixtures__/currency-divine.txt?raw'
 import { buildCraft, type CraftResult, type CraftSelection, chanceLabel } from './craft-model'
@@ -133,5 +134,65 @@ describe('buildCraft', () => {
     for (const c of adding) expect(result.currencyErrors[c.id]).toBeTruthy()
     expect(result.noneApplies).toBe(true)
     expect(result.sides.every((s) => !s.showAdds)).toBe(true)
+  })
+})
+
+describe('buildCraft: reforging', () => {
+  const RARITY = 0
+  const LIFE = 2
+  const CRIT = 5
+  const reforge = (mark?: number, ...others: CurrencyId[]) =>
+    ok(buildCraft(rareHelmet, { ...pick('reforge', ...others), grades: { reforge: 'greater' }, mark }))
+  const types = (r: ReturnType<typeof ok>, side: 0 | 1) => r.sides[side].adds.map((f) => f.type)
+
+  it('waits for a modifier to be marked', () => {
+    const r = reforge()
+    expect(r.needsMark).toBe(true)
+    expect(r.noneApplies).toBe(false)
+    expect(r.sides.map((s) => s.showAdds)).toEqual([false, false])
+    expect(r.sides.flatMap((s) => s.mods).every((x) => x.markable && !x.marked && !x.removedBy)).toBe(true)
+  })
+
+  it.each([
+    ['prefixes', RARITY, 0],
+    ['prefixes', LIFE, 0],
+    ['suffixes', CRIT, 1],
+  ] as const)('lists only %s, summing to 100 %%, for the modifier at %i', (key, mark, side) => {
+    const r = reforge(mark)
+    expect(r.needsMark).toBe(false)
+    expect(r.sides[1 - side].adds).toEqual([])
+    expect(chanceSum(r, [key])).toBeCloseTo(1, 10)
+    expect(r.sides[side].title).toBe('Can become')
+    expect(r.sides.flatMap((s) => s.mods).flatMap((x) => (x.marked && x.removedBy ? [x.index] : []))).toEqual([mark])
+  })
+
+  it('lets the marked family back in and keeps the families of the other modifiers out', () => {
+    expect(types(reforge(LIFE), 0)).toContain('IncreasedLife')
+    expect(types(reforge(LIFE), 0)).not.toContain('ItemFoundRarityIncreasePrefix')
+    expect(types(reforge(RARITY), 0)).toContain('ItemFoundRarityIncreasePrefix')
+    expect(types(reforge(RARITY), 0)).not.toContain('IncreasedLife')
+    expect(types(reforge(CRIT), 1)).not.toContain('FireResistance')
+  })
+
+  it('compares with a Chaos Orb: each column has its own odds', () => {
+    const r = reforge(LIFE, 'chaos')
+    const by = Object.fromEntries(r.chancesBy!.map((c) => [c.id, c.chances]))
+    const label = (id: string, type: string) => {
+      const f = r.sides.flatMap((s) => s.adds).find((x) => x.type === type)!
+      return chanceLabel(f, by[id])
+    }
+    expect(label('reforge', 'IncreasedLife')).toBe(
+      chanceLabel({ kind: 'prefix', type: 'IncreasedLife' }, reforge(LIFE).chances),
+    )
+    // The Chaos Orb can bring Life back too, but only when Life is what it removes.
+    expect(label('chaos', 'IncreasedLife')).toMatch(/%/)
+    // Suffixes: the marked prefix can't become one.
+    expect(label('reforge', 'ChaosResistance')).toBe('–')
+  })
+
+  it('stays usable on high level items, where the basic material is not', () => {
+    const r = ok(buildCraft(rareHelmet, pick('reforge')))
+    expect(r.currencyErrors.reforge).toBeUndefined()
+    expect(r.picked[0].grade).toBe('greater')
   })
 })

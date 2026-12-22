@@ -45,7 +45,16 @@ function ChanceCell({ family, chances }: { family: CombinedFamily; chances: Chan
   )
 }
 
-export function SideSection({ side, columns }: { side: CraftSide; columns: ChanceColumn[] }): JSX.Element {
+export function SideSection({
+  side,
+  columns,
+  onMark,
+}: {
+  side: CraftSide
+  columns: ChanceColumn[]
+  /** Reforging: a modifier line was clicked (index in the item's mods). */
+  onMark: (index: number) => void
+}): JSX.Element {
   const gameText = useGameText()
   const label = side.key === 'prefixes' ? m.craft_prefixes() : m.craft_suffixes()
   const headed = columns.some((c) => c.label)
@@ -58,10 +67,11 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
         </span>
       </div>
 
-      {side.mods.map(({ mod, index, fractured, removedBy, fractureChance }) => {
+      {side.mods.map(({ mod, index, fractured, removedBy, fractureChance, markable, marked }) => {
         const removeChances = [...new Set((removedBy ?? []).flatMap((r) => (r.chance === undefined ? [] : [r.chance])))]
-        return (
-          <div key={index} className="flex items-start gap-2 py-[2px] text-[12px]">
+        const row = 'flex items-start gap-2 py-[2px] text-[12px]'
+        const content = (
+          <>
             <span
               className={`w-[46px] shrink-0 text-[11px] ${mod.tier === 1 ? 'text-accent font-bold' : 'text-text-dim'}`}
             >
@@ -72,6 +82,7 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
                 <div key={l}>{gameText.mod(l)}</div>
               ))}
             </span>
+            {marked && <span className="text-[11px] text-accent font-semibold shrink-0">{m.craft_marked()}</span>}
             {fractured && <span className="text-[10px] text-accent shrink-0">{m.craft_fractured()}</span>}
             {removeChances.length > 0 && (
               <span className="text-[11px] text-danger shrink-0 tabular-nums">
@@ -83,6 +94,23 @@ export function SideSection({ side, columns }: { side: CraftSide; columns: Chanc
                 {m.craft_fracture_chance({ chance: formatChance(fractureChance) })}
               </span>
             )}
+          </>
+        )
+        return markable ? (
+          <button
+            key={index}
+            type="button"
+            aria-pressed={marked}
+            title={marked ? m.craft_unmark() : m.craft_mark()}
+            onClick={() => onMark(index)}
+            className={`${row} w-[calc(100%+12px)] -mx-[6px] my-[1px] px-[6px] text-left font-normal !rounded border-0 cursor-pointer hover:!bg-bg-hover focus-visible:ring-2 focus-visible:ring-accent`}
+            style={{ background: marked ? 'color-mix(in srgb, var(--accent) 18%, transparent)' : 'transparent' }}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={index} className={row}>
+            {content}
           </div>
         )
       })}
