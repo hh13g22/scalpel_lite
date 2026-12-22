@@ -32,7 +32,9 @@ export default defineConfig({
     resolve: { alias: resolveAlias },
     plugins: [react()],
     define: {
-      __APP_VERSION__: JSON.stringify(pkg.version),
+      // What the app shows. pkg.version stays the upstream base: the update notice and plugin
+      // compatibility compare against it.
+      __APP_VERSION__: JSON.stringify(pkg.forkVersion),
     },
     build: {
       rollupOptions: {
