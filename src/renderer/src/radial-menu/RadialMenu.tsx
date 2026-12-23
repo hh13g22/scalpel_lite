@@ -43,6 +43,7 @@ import {
   slicePosition,
 } from './geometry'
 import { RadialDevPanel } from './RadialDevPanel'
+import { useGameText } from '../shared/use-game-text'
 
 /** Goo blur sigma, at the shipped ring radius. The liquid bridge survives a gap
  *  of ~1.35 sigma before the alpha threshold snaps it, so this has to travel
@@ -286,6 +287,7 @@ export function RadialMenuView({
   // The two base lengths the whole ring is built from. Constants until the dev
   // panel overrides them, and the size knob multiplies either way - so `s` still
   // means exactly what it meant, and a tuned ring scales like a shipped one.
+  const gameText = useGameText()
   const [geometry, setGeometry] = useState<RadialGeometry>(() => (dev ? loadGeometry() : DEFAULT_GEOMETRY))
   const ringRadius = geometry.ring * s
   const centerRadius = geometry.bubble * s
@@ -950,7 +952,7 @@ export function RadialMenuView({
                   bare text survives neither. */}
               {on && (
                 <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-border bg-bg-solid px-1.5 py-[3px] text-[10px] leading-none text-text">
-                  {slice.label}
+                  {gameText.text(slice.label)}
                 </div>
               )}
             </div>

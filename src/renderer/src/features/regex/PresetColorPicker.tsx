@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { Down } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { PRESET_COLORS } from '../../shared/regex-preset-colors'
+import { useGameText } from '../../shared/use-game-text'
 
 /** Compact color field for the save panel: a dropdown-styled trigger showing
  *  the current swatch plus a chevron, with the swatch menu rendered through a
@@ -14,6 +15,7 @@ export function PresetColorPicker({
   value: string | undefined
   onChange: (color: string | undefined) => void
 }): JSX.Element {
+  const gameText = useGameText()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -67,8 +69,8 @@ export function PresetColorPicker({
                       <button
                         key={c.value}
                         onClick={() => pick(c.value)}
-                        title={c.name}
-                        aria-label={c.name}
+                        title={gameText.mod(c.name)}
+                        aria-label={gameText.mod(c.name)}
                         className={`w-[18px] h-[18px] rounded-full cursor-pointer p-0 border border-white/25 ${selected ? 'ring-2 ring-white ring-offset-1 ring-offset-bg-card' : ''}`}
                         style={{ background: c.value }}
                       />

@@ -3,6 +3,7 @@ import { AddOne, Forbid, CheckOne, Search, CloseSmall, Buy, Left } from '@icon-p
 import {
   TAB_COLORS,
   formatModText,
+  shownModText,
   RegexCheckbox,
   useRegexKey,
   usePersistedSet,
@@ -34,6 +35,7 @@ import { TradeResults } from './TradeResults'
 import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
+import { useGameText } from '../../shared/use-game-text'
 
 type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'
@@ -63,6 +65,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
   const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
   // ---- Persisted state ------------------------------------------------------
+  const gameText = useGameText()
   const [avoid, setAvoid] = usePersistedSet<number>(key('waystone-avoid'))
   const [want, setWant] = usePersistedSet<number>(key('waystone-want'))
   const [wantMode, setWantMode] = usePersistedString<WantMode>(key('waystone-want-mode'), 'any')
@@ -324,7 +327,12 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
   const oppositeSet = tab === 'avoid' ? want : avoid
   const visible = (m: (typeof activeMods)[number]): boolean =>
     !oppositeSet.has(m.id) &&
-    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
+    matchesLocalizedSearch(
+      search,
+      shownModText(m.text, gameText),
+      `${formatModText(m.text)} ${m.searchText ?? ''}`,
+      ENGLISH_TEXT_BY_ID.get(m.id),
+    )
   const filteredPrefixes = prefixMods.filter(visible)
   const filteredSuffixes = suffixMods.filter(visible)
 

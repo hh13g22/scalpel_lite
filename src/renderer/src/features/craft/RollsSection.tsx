@@ -43,12 +43,15 @@ export function RollsSection({ rolls }: { rolls: ItemRolls }): JSX.Element | nul
           <span
             className={`w-[46px] shrink-0 text-[11px] ${mod.tier === 1 ? 'text-accent font-bold' : 'text-text-dim'}`}
           >
-            {mod.tier ? `T${mod.tier}` : mod.kind === 'implicit' ? 'Impl.' : ''}
+            {mod.tier ? `T${mod.tier}` : mod.kind === 'implicit' ? m.craft_implicit_short() : ''}
           </span>
           <span className="flex-1 min-w-0 text-text">
-            {mod.lines.map((l) => (
-              <div key={l}>{gameText.mod(l.replace(/ \(implicit\)$/, ''))}</div>
-            ))}
+            {gameText
+              .mod(mod.lines.map((l) => l.replace(/ \(implicit\)$/, '')).join('\n'))
+              .split('\n')
+              .map((l) => (
+                <div key={l}>{l}</div>
+              ))}
           </span>
           <span className="w-[80px] shrink-0 flex items-center justify-end gap-[6px] tabular-nums text-[11px] text-text">
             <QualityBar quality={roll.quality} />

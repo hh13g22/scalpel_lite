@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef } from 'react'
 import { createPanelDragController } from './panel-drag'
 import type { GameRect } from '../../../plugin-sdk/src/types'
 import { useActivatePlugin } from '../plugins/use-activate-plugin'
+import { useTranslatedDom } from '../shared/use-game-text'
+import { m } from '@shared/paraglide/messages.js'
 
 export function App({ pluginId }: { pluginId: string }): JSX.Element {
   const panelRef = useRef<ReturnType<typeof createPanelDragController> | null>(null)
@@ -24,10 +26,11 @@ export function App({ pluginId }: { pluginId: string }): JSX.Element {
       panelRef.current = null
     }
   }, [captured])
+  useTranslatedDom(bodyRef, captured)
 
   return error ? (
     <div className="p-3 text-[12px] text-text-dim" style={{ pointerEvents: 'none' }}>
-      Plugin error: {error}
+      {m.plugin_error({ error })}
     </div>
   ) : (
     // Full game-window-sized, transparent. The plugin owns absolute positioning

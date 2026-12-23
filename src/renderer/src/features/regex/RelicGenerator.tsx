@@ -3,6 +3,7 @@ import { Search, CloseSmall } from '@icon-park/react'
 import {
   TAB_COLORS,
   formatModText,
+  shownModText,
   useRegexKey,
   usePersistedSet,
   usePersistedString,
@@ -18,6 +19,7 @@ import { generateRelicPresetTags } from './relic-preset-tags'
 import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
+import { useGameText } from '../../shared/use-game-text'
 
 const ENGLISH_TEXT_BY_ID = new Map(RELIC_MODS.map((m) => [m.id, formatModText(m.text)]))
 
@@ -43,6 +45,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
   const relicRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
   // ---- Persisted state ------------------------------------------------------
+  const gameText = useGameText()
   const [want, setWant] = usePersistedSet<number>(key('relic-want'))
   const [wantValues, setWantValues] = usePersistedJSON<Record<number, number>>(key('relic-want-values'), {})
   const [matchType, setMatchType] = usePersistedString<RelicMatchType>(key('relic-match-type'), 'any')
@@ -110,7 +113,12 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
 
   // ---- Mod row helpers ------------------------------------------------------
   const visible = (m: (typeof activeMods)[number]): boolean =>
-    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
+    matchesLocalizedSearch(
+      search,
+      shownModText(m.text, gameText),
+      `${formatModText(m.text)} ${m.searchText ?? ''}`,
+      ENGLISH_TEXT_BY_ID.get(m.id),
+    )
   const filteredPrefixes = prefixMods.filter(visible)
   const filteredSuffixes = suffixMods.filter(visible)
   const toModItem = (m: (typeof activeMods)[number]) => ({

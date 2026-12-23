@@ -1,4 +1,5 @@
 import { Skeleton } from '../../shared/Skeleton'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Listing-row placeholders shared between the full Price tab skeleton and the
  *  in-component "still searching" fallback inside PriceCheck. Row shape mirrors the
@@ -55,7 +56,7 @@ export function PriceCheckSkeleton(): JSX.Element {
           className="w-full py-[10px] text-[12px] font-semibold rounded border-none cursor-default"
           style={{ background: 'rgba(255,255,255,0.1)', color: 'var(--text-dim)' }}
         >
-          Searching...
+          {m.price_check_searching_label()}
         </button>
 
         <ListingRowsSkeleton />

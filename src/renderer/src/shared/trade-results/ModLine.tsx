@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { MOD_COLORS } from './constants'
+import { useGameText } from '../use-game-text'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ModLineProps {
   text: string
@@ -14,16 +16,17 @@ function formatTierLabel(tier: string): string {
 }
 
 function formatHoverText(tierInfo: { tier: string; name: string; ranges: string }): string {
-  const type = tierInfo.tier.startsWith('P') ? 'Prefix' : tierInfo.tier.startsWith('S') ? 'Suffix' : ''
+  const type = tierInfo.tier.startsWith('P') ? m.craft_prefix() : tierInfo.tier.startsWith('S') ? m.craft_suffix() : ''
   const parts: string[] = []
   if (type) parts.push(type)
   if (tierInfo.name) parts.push(`"${tierInfo.name}"`)
-  if (tierInfo.tier) parts.push(`Tier: ${tierInfo.tier.slice(1)}`)
+  if (tierInfo.tier) parts.push(m.trade_mod_tier({ tier: tierInfo.tier.slice(1) }))
   if (tierInfo.ranges) parts.push(`(${tierInfo.ranges})`)
   return parts.join(' ')
 }
 
 export function ModLine({ text, color, tierInfo }: ModLineProps): JSX.Element {
+  const gameText = useGameText()
   const [hovered, setHovered] = useState(false)
 
   return (
@@ -49,7 +52,7 @@ export function ModLine({ text, color, tierInfo }: ModLineProps): JSX.Element {
         </span>
       )}
       <span className="transition-opacity duration-100" style={{ color, opacity: hovered && tierInfo?.tier ? 0 : 1 }}>
-        {text}
+        {gameText.mod(text)}
       </span>
       {tierInfo?.tier && (
         <span

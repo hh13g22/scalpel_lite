@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Chrome } from '../secondary-overlay/Chrome'
 import { useActivatePlugin } from '../plugins/use-activate-plugin'
+import { useGameText, useTranslatedDom } from '../shared/use-game-text'
+import { m } from '@shared/paraglide/messages.js'
 
 export function App({ pluginId }: { pluginId: string }): JSX.Element {
   const { captured, error } = useActivatePlugin(pluginId)
   const bodyRef = useRef<HTMLDivElement>(null)
+  const gameText = useGameText()
   const cleanupRef = useRef<(() => void) | void>(undefined)
 
   // Squares the chrome's corners against whichever game-window edge the
@@ -22,10 +25,11 @@ export function App({ pluginId }: { pluginId: string }): JSX.Element {
       cleanupRef.current = undefined
     }
   }, [captured])
+  useTranslatedDom(bodyRef, captured)
 
   return (
     <Chrome
-      title={captured?.opts.title}
+      title={captured ? gameText.text(captured.opts.title) : undefined}
       flushLeft={edgeFlush.left}
       flushRight={edgeFlush.right}
       onClose={() => {
@@ -33,7 +37,7 @@ export function App({ pluginId }: { pluginId: string }): JSX.Element {
       }}
     >
       {error ? (
-        <div className="p-3 text-[12px] text-text-dim">Plugin error: {error}</div>
+        <div className="p-3 text-[12px] text-text-dim">{m.plugin_error({ error })}</div>
       ) : (
         <div ref={bodyRef} className="flex-1 overflow-auto" />
       )}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ErrorBanner } from '../../components/ErrorBanner'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Tier {
   used: number
@@ -63,7 +64,7 @@ export function RateLimitBar({ rateLimitTiers }: { rateLimitTiers: Tier[] }): JS
 
   return (
     <div className="rate-limit-bar flex flex-col border-t border-border relative">
-      <ErrorBanner inline message={atRisk ? 'Warning: you are dangerously close to a Trade API timeout' : null} />
+      <ErrorBanner inline message={atRisk ? m.rate_limit_warning() : null} />
       <div
         className="flex items-center gap-2"
         onMouseMove={(e) => {
@@ -103,13 +104,13 @@ export function RateLimitBar({ rateLimitTiers }: { rateLimitTiers: Tier[] }): JS
           </span>
         )}
         <div className="rate-limit-tooltip absolute bottom-full mb-[6px] -translate-x-1/2 px-[10px] py-[6px] bg-bg-card border border-border rounded text-[10px] text-text-dim whitespace-nowrap pointer-events-none opacity-0 transition-opacity duration-150 flex flex-col gap-[2px]">
-          <div className="font-semibold text-text mb-[2px]">Trade API Rate Limit</div>
+          <div className="font-semibold text-text mb-[2px]">{m.rate_limit_title()}</div>
           {decayed.map((t, i) => (
             <div key={i} className="flex justify-between gap-3">
               <span>
                 {t.used}/{t.max}
               </span>
-              <span className="text-text-dim">per {t.window}s</span>
+              <span className="text-text-dim">{m.rate_limit_per({ seconds: t.window })}</span>
             </div>
           ))}
         </div>

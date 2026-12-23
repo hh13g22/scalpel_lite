@@ -128,7 +128,7 @@ export function FilterInfoBanner({
             onClick={recheckSource}
             className="shrink-0 text-[11px] text-text-dim"
             style={{ padding: '4px 12px' }}
-            title="Re-check after loading the filter in-game"
+            title={m.filterbanner_recheck()}
           >
             {m.filterbanner_load_online_to_sync({ name: activeFile.slice(0, -'-local'.length) })}
           </button>

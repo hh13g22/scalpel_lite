@@ -1,6 +1,7 @@
 import { FilterChip } from '@renderer/components/primitives/FilterChip'
 import { type PriceOption, getPriceOptions } from './search-settings'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../../shared/use-game-text'
 
 const CYCLE: Record<1 | 2, readonly PriceOption[]> = {
   1: ['chaos_divine', 'chaos', 'divine'],
@@ -29,8 +30,9 @@ export function BuyoutCurrencyChip({
   defaultValue: PriceOption
   onChange: (next: PriceOption) => void
 }): JSX.Element {
+  const gameText = useGameText()
   const fullLabel = (option: PriceOption): string =>
-    getPriceOptions(version).find((o) => o.value === option)?.label ?? option
+    gameText.text(getPriceOptions(version).find((o) => o.value === option)?.label ?? option)
   // A default outside the common set (mirror, an "equivalent" mode) joins the
   // front so the cycle can always get back to it.
   const common = CYCLE[version]

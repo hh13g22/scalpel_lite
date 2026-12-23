@@ -5,6 +5,7 @@ import {
   RegexCheckbox,
   TabSeparator,
   formatModText,
+  shownModText,
   useRegexKey,
   usePersistedSet,
   usePersistedString,
@@ -26,6 +27,7 @@ import { TradeResults } from './TradeResults'
 import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
+import { useGameText } from '../../shared/use-game-text'
 
 type CategoryTab = 'affixes' | 'qualifiers'
 type WantMode = 'any' | 'all'
@@ -75,6 +77,7 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
   const tabletRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
+  const gameText = useGameText()
   const [want, setWant] = usePersistedSet<number>(key('tablet-want'))
   const [wantMode, setWantMode] = usePersistedString<WantMode>(key('tablet-want-mode'), 'any')
   const [wantValues, setWantValues] = usePersistedJSON<Record<number, number>>(key('tablet-want-values'), {})
@@ -236,7 +239,12 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   // Build tag-grouped affix sections (a mod appears under each tag it carries),
   // filtered by search across localized text, search keywords, and English text.
   const matches = (m: (typeof activeMods)[number]): boolean =>
-    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
+    matchesLocalizedSearch(
+      search,
+      shownModText(m.text, gameText),
+      `${formatModText(m.text)} ${m.searchText ?? ''}`,
+      ENGLISH_TEXT_BY_ID.get(m.id),
+    )
   // Tag sections whose tag matches a selected Type qualifier (e.g. Breach) float to
   // the top so the relevant affixes lead the list. Stable sort keeps the original
   // TAG_SECTIONS order within the promoted and non-promoted groups.

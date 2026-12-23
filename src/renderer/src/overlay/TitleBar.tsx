@@ -7,6 +7,7 @@ import appIcon from '../../../../resources/icon.png'
 import poereIcon from '../assets/other/poere-logo.svg'
 import type { View } from './view'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../shared/use-game-text'
 
 interface TitleBarProps {
   view: View
@@ -59,6 +60,7 @@ export function TitleBar({
   const rowOnePluginTabs = visiblePluginTabs.slice(0, pluginSlots)
   const overflowPluginTabs = visiblePluginTabs.slice(pluginSlots)
 
+  const gameText = useGameText()
   const renderPluginTab = (t: { pluginId: string; label: string; icon: string }): JSX.Element => {
     // Clamp every plugin-supplied SVG to the canonical 16x16 title-bar
     // size. The descendant selector picks up SVGs wrapped in any depth of
@@ -71,7 +73,7 @@ export function TitleBar({
       <button
         key={t.pluginId}
         onClick={() => onSetView(`plugin:${t.pluginId}`)}
-        title={t.label}
+        title={gameText.text(t.label)}
         className={className}
         dangerouslySetInnerHTML={{ __html: t.icon }}
       />

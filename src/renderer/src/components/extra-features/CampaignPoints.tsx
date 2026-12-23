@@ -3,6 +3,7 @@ import { m } from '@shared/paraglide/messages.js'
 import { CAMPAIGN_POINTS, checkPoints, decodePobCode, type PointCheck } from '@shared/passive/points'
 import { usePersistedSet } from '../../features/regex/mapmods-helpers'
 import { TextInput } from '../primitives/TextInput'
+import { useGameText } from '../../shared/use-game-text'
 
 /** PoE2 1.0 campaign rewards worth +2 passive points each (24 total), from
  *  maxroll's 1.0 campaign guide cross-checked with Path of Building's quest data.
@@ -25,6 +26,7 @@ export const CAMPAIGN_POINT_REWARDS = [
 const ACTS = [1, 2, 3, 4, 5, 6] as const
 
 export function CampaignPoints(): JSX.Element {
+  const gameText = useGameText()
   const [done, setDone] = usePersistedSet<string>('scalpel:campaign-points')
   const toggle = (id: string): void =>
     setDone((prev) => {
@@ -80,7 +82,7 @@ export function CampaignPoints(): JSX.Element {
       )}
       {ACTS.map((act) => (
         <div key={act} className="flex flex-col gap-0.5">
-          <span className="text-[10px] uppercase tracking-wide text-text-dim">Act {act}</span>
+          <span className="text-[10px] uppercase tracking-wide text-text-dim">{gameText.mod(`Act ${act}`)}</span>
           {CAMPAIGN_POINT_REWARDS.filter((r) => r.act === act).map((r) => (
             <label
               key={r.id}
@@ -92,8 +94,8 @@ export function CampaignPoints(): JSX.Element {
                 onChange={() => toggle(r.id)}
                 className="accent-[var(--accent)]"
               />
-              <span className="font-semibold">{r.name}</span>
-              <span className="text-text-dim truncate">{r.where}</span>
+              <span className="font-semibold">{gameText.mod(r.name)}</span>
+              <span className="text-text-dim truncate">{gameText.mod(r.where)}</span>
             </label>
           ))}
         </div>

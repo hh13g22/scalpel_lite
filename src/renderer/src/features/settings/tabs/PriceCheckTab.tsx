@@ -6,6 +6,7 @@ import {
   getAffixesPrecheckedOptions,
   getListedTimeOptions,
   getPriceOptions,
+  priceOptionsIn,
   normalizePriceOption,
   getResultsViewOptions,
   getStatusOptions,
@@ -14,6 +15,7 @@ import {
 import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '@renderer/shared/use-game-text'
 
 interface Props {
   settings: RuntimeSettings
@@ -23,6 +25,7 @@ interface Props {
 }
 
 export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Props): JSX.Element {
+  const gameText = useGameText()
   return (
     <>
       <div className="settings-section-title mt-3">{m.settings_pc_trade_settings()}</div>
@@ -61,7 +64,7 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
         <SettingSelectBox
           label={m.settings_pc_buyout_currency()}
           value={normalizePriceOption(settings.activeProfile?.tradePriceOption, settings.poeVersion ?? 1)}
-          options={getPriceOptions(settings.poeVersion ?? 1)}
+          options={priceOptionsIn(getPriceOptions(settings.poeVersion ?? 1), gameText)}
           onChange={(v) => updateProfile('tradePriceOption', v)}
         />
         <SettingSelectBox

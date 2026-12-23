@@ -4,6 +4,7 @@ import type { CheatSheetsSettings, CheatSheetCategory, RuntimeSettings } from '@
 import { CHEAT_SHEET_MINIMIZED_HEIGHT, CHEAT_SHEET_MINIMIZED_SLACK } from '@shared/cheat-sheet-window'
 import { Chrome } from '../secondary-overlay/Chrome'
 import { useStickyZone } from '../shared/use-current-zone'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Three thumbnail sizes the user can flip between via the header icons. The
  *  3:2 aspect ratio is preserved so thumb sources don't need re-cropping. */
@@ -113,9 +114,9 @@ export function App(): JSX.Element {
     return (
       <Chrome onClose={onClose} onMinimize={toggleMinimize} minimized={minimized} headerEnd={sizeControls}>
         <div className="flex-1 flex flex-col items-center justify-center gap-2 px-4 text-center">
-          <span className="text-[11px] text-text-dim">You didn&apos;t add any cheat sheets. Add some in Settings</span>
+          <span className="text-[11px] text-text-dim">{m.cheatsheets_empty()}</span>
           <button onClick={() => window.api.openSettingsTab('cheatsheets')} className="text-[11px] px-3 py-1.5">
-            Open Sheet Settings
+            {m.cheatsheets_open_settings()}
           </button>
         </div>
       </Chrome>
@@ -187,10 +188,10 @@ function CategoryTabs({
 /** Display labels for each thumb size, ordered large -> small so the menu
  *  reads top-down at the same cadence as the trigger-icon progression
  *  (GridFour = fewest cells = largest thumbs). */
-const SIZE_OPTIONS: ReadonlyArray<{ key: ThumbSize; label: string }> = [
-  { key: 'large', label: 'Large' },
-  { key: 'medium', label: 'Medium' },
-  { key: 'small', label: 'Small' },
+const SIZE_OPTIONS: ReadonlyArray<{ key: ThumbSize; label: () => string }> = [
+  { key: 'large', label: m.cheatsheets_large },
+  { key: 'medium', label: m.cheatsheets_medium },
+  { key: 'small', label: m.cheatsheets_small },
 ]
 /** Icon shown on the trigger button for each thumb size. Kept separate from
  *  SIZE_OPTIONS since the dropdown rows are label-only. */
@@ -237,7 +238,7 @@ function SizeControls({
       <button
         type="button"
         onClick={onTogglePin}
-        title="Pin zone map to side"
+        title={m.cheatsheets_pin_map()}
         className={`w-6 h-6 flex items-center justify-center transition-colors ${pinned ? '' : 'text-text-dim hover:text-text'}`}
         style={pinStyle}
       >
@@ -273,7 +274,7 @@ function SizeControls({
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            title="Thumb size"
+            title={m.cheatsheets_thumb_size()}
             className={`w-6 h-6 flex items-center justify-center transition-colors ${menuOpen ? '' : 'text-text-dim hover:text-text'}`}
             style={{ lineHeight: 0, color: menuOpen ? ACTIVE_COLOR : undefined }}
           >
@@ -297,7 +298,7 @@ function SizeControls({
                       }`}
                       style={active ? { color: ACTIVE_COLOR } : undefined}
                     >
-                      {label}
+                      {label()}
                     </button>
                   </div>
                 )

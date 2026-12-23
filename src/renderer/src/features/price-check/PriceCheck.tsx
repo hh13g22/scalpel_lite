@@ -54,6 +54,7 @@ import type { ListedTime, PriceOption, ResultsView, StatusOption } from './searc
 import {
   getListedTimeOptions,
   getPriceOptions,
+  priceOptionsIn,
   defaultPriceOption,
   normalizePriceOption,
   primaryCurrencySwap,
@@ -74,6 +75,7 @@ import {
   snapshotSession,
   type SessionSettings,
 } from './filter-memory'
+import { useGameText } from '../../shared/use-game-text'
 
 export function PriceCheck({
   item,
@@ -97,6 +99,7 @@ export function PriceCheck({
   const features = getGameFeatures(poeVersion)
   const baselineKey = poeVersion === 2 ? 'exalted' : 'chaos'
   const isDivCard = item.itemClass === 'Divination Cards'
+  const gameText = useGameText()
   const [selectedUnique, setSelectedUnique] = useState<string | null>(null)
   const color = selectedUnique ? RARITY_COLORS['Unique'] : (RARITY_COLORS[item.rarity] ?? '#c8c8c8')
   const heroIcon = selectedUnique ? (iconMap[selectedUnique] ?? getItemIcon(item)) : getItemIcon(item)
@@ -864,7 +867,7 @@ export function PriceCheck({
                 return (
                   <FilterChip
                     key={i}
-                    label={f.text}
+                    label={gameText.mod(f.text)}
                     active={f.enabled}
                     onClick={() => toggleFilter(i)}
                     color={getChipColor(f.id)}
@@ -875,14 +878,16 @@ export function PriceCheck({
               {/* Timeless jewel chips */}
               {filters.map((f, i) => {
                 if (f.type !== 'timeless') return null
-                return <FilterChip key={i} label={f.text} active={f.enabled} onClick={() => toggleFilter(i)} />
+                return (
+                  <FilterChip key={i} label={gameText.mod(f.text)} active={f.enabled} onClick={() => toggleFilter(i)} />
+                )
               })}
               {/* Ternary chips (corrupted / mirrored / fractured) */}
               {filters.map((f, i) =>
                 TERNARY_CHIP_IDS.has(f.id) ? (
                   <FilterChip
                     key={i}
-                    label={f.text}
+                    label={gameText.mod(f.text)}
                     state={f.chipState}
                     onChange={(next) =>
                       setFilters((prev) => prev.map((g, j) => (j === i ? { ...g, chipState: next } : g)))
@@ -895,7 +900,7 @@ export function PriceCheck({
                 MINMAX_CHIP_IDS.has(f.id) ? (
                   <FilterChip
                     key={i}
-                    label={f.text}
+                    label={gameText.mod(f.text)}
                     mode="minmax"
                     state={f.chipState}
                     onChange={(next) =>
@@ -1059,7 +1064,7 @@ export function PriceCheck({
             <SearchSettingDropdown value={listedTime} options={getListedTimeOptions()} onChange={setListedTime} />
             <SearchSettingDropdown
               value={priceOption}
-              options={getPriceOptions(poeVersion)}
+              options={priceOptionsIn(getPriceOptions(poeVersion), gameText)}
               onChange={setPriceOption}
             />
             <SearchSettingDropdown value={statusOption} options={getStatusOptions()} onChange={setStatusOption} />

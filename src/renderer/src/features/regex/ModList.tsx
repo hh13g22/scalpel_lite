@@ -1,9 +1,10 @@
 import { Down, Right } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { InfoChip } from '../../shared/InfoChip'
-import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers'
+import { RegexCheckbox, ROW_LABEL_CLASS, shownModText } from './mapmods-helpers'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { zebraRowBg } from '../../shared/utils'
+import { useGameText } from '../../shared/use-game-text'
 
 export interface ModListMod {
   id: string | number
@@ -66,6 +67,7 @@ export function ModList({
   rangeHint,
   onValueChange,
 }: ModListProps): JSX.Element {
+  const gameText = useGameText()
   return (
     <div className="flex-1 overflow-y-auto bg-bg-card">
       {grouped.map(({ mods, label, color, key }) => {
@@ -128,7 +130,7 @@ export function ModList({
                   >
                     <RegexCheckbox checked={isSelected} color={tabColor} />
                     <span className={`${ROW_LABEL_CLASS} flex-1`}>
-                      {formatModText(mod.text)}
+                      {shownModText(mod.text, gameText)}
                       {mod.detail && (
                         <span
                           className="block text-[12px] leading-snug text-text-dim tabular-nums"

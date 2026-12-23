@@ -11,6 +11,7 @@ import { usePoeVersion } from '@renderer/shared/poe-version-context'
 import { RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
 import { RadialMenuSection } from './radial/RadialMenuSection'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '@renderer/shared/use-game-text'
 
 const CRAFT_ACTION = 'craftCheck'
 
@@ -62,6 +63,7 @@ interface Props {
 }
 
 export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): JSX.Element {
+  const gameText = useGameText()
   const [presets, setPresets] = useState<RegexPreset[]>([])
   useEffect(() => {
     window.api.getRegexPresets().then(setPresets)
@@ -302,7 +304,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
                   >
                     {availableActions.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.label}
+                        {gameText.mod(d.label)}
                       </option>
                     ))}
                   </select>
@@ -324,7 +326,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
                       </option>
                       {presetOptions.map((opt) => (
                         <option key={opt.id} value={opt.id}>
-                          {opt.label}
+                          {gameText.mod(opt.label)}
                         </option>
                       ))}
                     </select>

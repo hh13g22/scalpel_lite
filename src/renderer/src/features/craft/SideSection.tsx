@@ -10,11 +10,13 @@ export interface ChanceColumn {
   chances: Chances | null
 }
 
-const lines = (text: string) => text.split('\n')
+const modLines = (text: string) => text.split('\n').map((l) => <div key={l}>{l}</div>)
 
 /** Every tier of the family with its level, then each tier's share within the family. */
 function familyTitle(f: CombinedFamily, mod: (en: string) => string): string {
-  const tiers = f.tiers.map((t) => `T${t.tier}  lvl ${t.level}  ${mod(t.text.replace(/\n/g, ' / '))}`)
+  const tiers = f.tiers.map(
+    (t) => `T${t.tier}  ${m.trade_ilvl({ level: t.level })}  ${mod(t.text.replace(/\n/g, ' / '))}`,
+  )
   const shares = tierShares(f)
   const odds = shares.size
     ? m.craft_tier_odds({
@@ -78,9 +80,7 @@ export function SideSection({
               {mod.tier ? `T${mod.tier}` : ''}
             </span>
             <span className={`flex-1 min-w-0 ${removedBy ? 'line-through decoration-danger' : ''} text-text`}>
-              {mod.lines.map((l) => (
-                <div key={l}>{gameText.mod(l)}</div>
-              ))}
+              {modLines(gameText.mod(mod.lines.join('\n')))}
             </span>
             {marked && <span className="text-[11px] text-accent font-semibold shrink-0">{m.craft_marked()}</span>}
             {fractured && <span className="text-[10px] text-accent shrink-0">{m.craft_fractured()}</span>}
@@ -122,7 +122,7 @@ export function SideSection({
               <div
                 className={`text-[10px] uppercase tracking-[1px] font-bold ${side.destructive ? 'text-danger' : 'text-text-dim'}`}
               >
-                {side.title}
+                {gameText.mod(side.title)}
               </div>
               {side.destructive && <div className="text-[10px] text-danger">{m.craft_destructive()}</div>}
             </div>
@@ -144,11 +144,7 @@ export function SideSection({
               title={familyTitle(f, gameText.mod)}
             >
               <span className="w-[46px] shrink-0 text-text-dim text-[11px]">{tierSpan(f.tiers)}</span>
-              <span className="flex-1 min-w-0 text-text">
-                {lines(f.tiers[0]?.text ?? f.type).map((l) => (
-                  <div key={l}>{gameText.mod(l)}</div>
-                ))}
-              </span>
+              <span className="flex-1 min-w-0 text-text">{modLines(gameText.mod(f.tiers[0]?.text ?? f.type))}</span>
               {columns.map((c, i) => (
                 <ChanceCell key={c.label ?? i} family={f} chances={c.chances} />
               ))}

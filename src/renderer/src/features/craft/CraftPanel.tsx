@@ -12,6 +12,7 @@ import { type ChanceColumn, SideSection } from './SideSection'
 import { usePersistedJSON } from '../regex/mapmods-helpers'
 import { MAX_PICKED, useCraftSelection } from './use-craft-selection'
 import { useGameText } from '../../shared/use-game-text'
+import type { CnText } from '@shared/cn/cn-text'
 
 type Ok = Extract<CraftResult, { ok: true }>
 
@@ -23,11 +24,11 @@ function failureText(reason: CraftFailure, item: PoeItem): string {
 }
 
 /** The chance columns: one set, or one per picked adding currency. */
-function columnsOf(r: Ok): ChanceColumn[] {
+function columnsOf(r: Ok, gameText: CnText): ChanceColumn[] {
   if (r.chancesBy) {
     return r.chancesBy.map((c) => {
       const name = r.picked.find((p) => p.currency.id === c.id)?.currency.name ?? c.id
-      return { label: shortName(name), chances: c.chances }
+      return { label: shortName(name, gameText), chances: c.chances }
     })
   }
   return [{ chances: r.chances }]
@@ -111,17 +112,23 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
     const { error, removal, info, note, bone, materials } = p.outcome
     if (!tips && !error) return []
     if (!error && !removal && !info && !note && !bone && !materials?.length) return []
-    const uses = (bone ? [bone] : (materials ?? [])).map((u) => u.name).join(' or ')
+    const uses = (bone ? [bone] : (materials ?? [])).map((u) => gameText.text(u.name)).join(` ${m.craft_or()} `)
     return [
       {
         p,
         uses: tips ? uses : '',
-        danger: error ?? (tips ? removal : undefined),
-        text: tips && !error ? [info, note].filter(Boolean).join(' ') : '',
+        danger: gameText.text(error ?? (tips ? (removal ?? '') : '')),
+        text:
+          tips && !error
+            ? [info, note]
+                .map((s) => gameText.text(s ?? ''))
+                .filter(Boolean)
+                .join(' ')
+            : '',
       },
     ]
   })
-  const columns = columnsOf(r)
+  const columns = columnsOf(r, gameText)
   // Divine: each mod's roll and the odds a Divine raises it. Alone, it replaces the
   // affix lists (they would only repeat the same mods).
   const divine = r.picked.some((p) => p.currency.id === 'divine' && !p.outcome.error)
@@ -141,9 +148,9 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
           <div className="font-bold text-sm truncate">{title}</div>
           {r.baseName !== title && <div className="text-[12px] truncate">{r.baseName}</div>}
           <div className="text-text-dim text-[11px] flex gap-2">
-            <span>{r.item.rarity}</span>
-            {r.item.itemLevel !== undefined && <span>iLvl {r.item.itemLevel}</span>}
-            {r.item.corrupted && <span className="text-danger">Corrupted</span>}
+            <span>{gameText.mod(r.item.rarity)}</span>
+            {r.item.itemLevel !== undefined && <span>{gameText.mod(`iLvl ${r.item.itemLevel}`)}</span>}
+            {r.item.corrupted && <span className="text-danger">{gameText.mod('Corrupted')}</span>}
           </div>
         </div>
         <button
@@ -189,7 +196,7 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
                   style={{ width: 14, height: 14 }}
                 />
                 <div className="min-w-0">
-                  <span className="font-semibold text-text">{shortName(p.currency.name)}</span>
+                  <span className="font-semibold text-text">{shortName(p.currency.name, gameText)}</span>
                   {uses && (
                     <span data-testid="uses-material" className="text-text-dim">
                       {' · '}
@@ -262,13 +269,16 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
                 {p.outcome.options.map((o) => (
                   <div key={o.name + o.detail + o.text} className="flex items-start gap-2 text-[12px] py-[2px]">
                     <img src={o.icon} alt="" className="mt-[1px]" style={{ width: 16, height: 16 }} />
-                    <span className="text-text-dim w-[120px] shrink-0 truncate" title={o.name}>
-                      {o.name.replace(/Essence of (the )?/, '').replace(/^The | (Alloy|Flux)$/g, '')}
+                    <span className="text-text-dim w-[120px] shrink-0 truncate" title={gameText.name(o.name)}>
+                      {gameText
+                        .name(o.name)
+                        .replace(/Essence of (the )?/, '')
+                        .replace(/^The | (Alloy|Flux)$/g, '')}
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="text-text">{gameText.mod(o.text.replace(/\n/g, ' / '))}</div>
-                      {o.detail && <div className="text-[10px] text-text-dim">{o.detail}</div>}
-                      {o.warning && <div className="text-[10px] text-danger">{o.warning}</div>}
+                      {o.detail && <div className="text-[10px] text-text-dim">{gameText.mod(o.detail)}</div>}
+                      {o.warning && <div className="text-[10px] text-danger">{gameText.mod(o.warning)}</div>}
                     </div>
                   </div>
                 ))}

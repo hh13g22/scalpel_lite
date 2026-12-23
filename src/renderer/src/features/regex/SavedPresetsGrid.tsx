@@ -5,6 +5,7 @@ import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
 import { prettyHotkey } from '../../components/primitives/hotkey-utils'
 import { needsChipBorder, textColorForBg } from '../../shared/regex-preset-colors'
+import { useGameText } from '../../shared/use-game-text'
 
 const FADE = 16
 
@@ -38,6 +39,7 @@ export function SavedPresetsGrid({
   const filtered = presets.filter((p) => (p.generator ?? 'maps') === generator)
 
   const scrollRef = useRef<HTMLDivElement>(null)
+  const gameText = useGameText()
   const [fadeTop, setFadeTop] = useState(false)
   const [fadeBottom, setFadeBottom] = useState(false)
 
@@ -116,8 +118,8 @@ export function SavedPresetsGrid({
                 }
               }}
             >
-              <span className="text-[11px] font-semibold truncate min-w-0" title={p.name}>
-                {p.name?.trim() || `Preset ${p.id.slice(0, 6)}`}
+              <span className="text-[11px] font-semibold truncate min-w-0" title={gameText.mod(p.name ?? '')}>
+                {gameText.mod(p.name?.trim() ?? '') || m.regex_preset_unnamed({ id: p.id.slice(0, 6) })}
               </span>
               {hotkey && <span className="text-[9px] opacity-70 shrink-0">{prettyHotkey(hotkey)}</span>}
               {/* Duplicate - left of delete, revealed on hover. */}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CloseSmall } from '@icon-park/react'
 import { keyEventToAccelerator, prettyHotkey } from './hotkey-utils'
+import { m } from '@shared/paraglide/messages.js'
 
 export function HotkeyRecorder({
   value,
@@ -49,7 +50,7 @@ export function HotkeyRecorder({
       onClick={() => setListening(true)}
     >
       <span className={`value ${listening ? 'recording' : ''} ${showingPlaceholder ? 'placeholder' : ''}`}>
-        {listening ? 'Press your key combo...' : prettyHotkey(value) || placeholder}
+        {listening ? m.hotkey_press() : prettyHotkey(value) || placeholder}
       </span>
       {clearable && value && !listening && (
         <button
@@ -57,7 +58,7 @@ export function HotkeyRecorder({
             e.stopPropagation()
             onChange('')
           }}
-          title="Clear hotkey"
+          title={m.hotkey_clear()}
           className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[rgba(239,83,80,0.2)] hover:text-white"
         >
           <CloseSmall size={14} theme="outline" fill="currentColor" className="flex" />

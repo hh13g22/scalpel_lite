@@ -13,6 +13,7 @@ import { NavButtons } from '../NavButtons'
 import { StepHeader } from '../StepHeader'
 import { useStepError } from '../use-step-error'
 import { APP_MACRO_DEFS } from '@renderer/features/settings/tabs/utils'
+import { useGameText } from '@renderer/shared/use-game-text'
 
 function starterLabel(starter: Starter): string {
   if (starter.kind === 'chat') return starter.command
@@ -39,6 +40,7 @@ export function MacrosStep({
   onBackToSettings?: () => void
 }): JSX.Element {
   const { error, tone, showError } = useStepError()
+  const gameText = useGameText()
   const game = settings.poeVersion ?? 1
   const tryHotkey = createTryHotkey(() => settings, game, showError)
 
@@ -99,7 +101,7 @@ export function MacrosStep({
                   applied ? 'bg-accent/20 text-accent cursor-default' : 'text-text-dim'
                 }`}
               >
-                {starterLabel(starter)}
+                {gameText.mod(starterLabel(starter))}
               </button>
             )
           })}

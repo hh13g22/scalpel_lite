@@ -1,5 +1,6 @@
 import { Info } from '@icon-park/react'
 import { useState } from 'react'
+import { m } from '@shared/paraglide/messages.js'
 
 export function GameCard({
   alt,
@@ -52,7 +53,7 @@ export function WasdHotkeyTip({ show }: { show?: boolean }): JSX.Element | null 
   return (
     <p className="text-[10px] text-text-dim flex items-center gap-1 m-0 ml-1 mt-1.5">
       <Info size={12} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} className="flex shrink-0" />
-      Tip: If you play WASD, it's best to choose a hotkey combo without those letters.
+      {m.onboarding_wasd_tip()}
     </p>
   )
 }

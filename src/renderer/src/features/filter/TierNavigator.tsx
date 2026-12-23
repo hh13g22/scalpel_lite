@@ -198,7 +198,7 @@ export function TierNavigator({
           }}
         >
           <span className="text-[11px] text-text-dim shrink-0 self-stretch flex items-center border-r border-border bg-black/25 px-2 -my-1.5 -ml-[10px] mr-1 rounded-l">
-            Switch Tier
+            {m.filter_switch_tier()}
           </span>
           <div className="flex items-center" style={{ minHeight: minLabelHeight }}>
             {currentSib &&

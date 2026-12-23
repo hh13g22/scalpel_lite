@@ -1,4 +1,5 @@
 import { AddPicture, Link } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Split-button "add" tile that always sits at the head of the thumbnail
  *  strip. Left half opens the OS file picker, right half opens the URL paste
@@ -18,7 +19,7 @@ export function PlaceholderTile({
     >
       <button
         onClick={onClickFile}
-        title="Add from file"
+        title={m.cheatsheets_add_file()}
         className="flex-1 flex items-center justify-center text-text-dim hover:bg-white/[0.06] hover:text-accent transition-colors border-none bg-transparent rounded-none cursor-pointer"
       >
         <AddPicture size={18} theme="outline" fill="currentColor" />
@@ -26,7 +27,7 @@ export function PlaceholderTile({
       <div className="w-px bg-text-dim/30 self-stretch" />
       <button
         onClick={onClickUrl}
-        title="Add from URL"
+        title={m.cheatsheets_add_url()}
         className="flex-1 flex items-center justify-center text-text-dim hover:bg-white/[0.06] hover:text-accent transition-colors border-none bg-transparent rounded-none cursor-pointer"
       >
         <Link size={16} theme="outline" fill="currentColor" />

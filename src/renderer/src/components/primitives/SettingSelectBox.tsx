@@ -1,4 +1,5 @@
 import { renderSelectOptions } from '@renderer/shared/select-options'
+import { m } from '@shared/paraglide/messages.js'
 
 /**
  * Settings-row dropdown styled to match the other `.setting-box` rows (hotkey, trade site
@@ -33,7 +34,7 @@ export function SettingSelectBox<T extends string>({
             sel?.focus()
           }}
         >
-          Change
+          {m.common_change()}
         </button>
         <select
           id={id}

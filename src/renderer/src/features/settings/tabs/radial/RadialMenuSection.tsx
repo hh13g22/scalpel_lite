@@ -25,6 +25,7 @@ import { APP_MACRO_DEFS } from '../utils'
 import { buildDefaultSlices, newSliceId } from './seed'
 import { IconPicker } from './IconPicker'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '@renderer/shared/use-game-text'
 
 /** Serialize a slice action into a single <select> value. Chat commands live on
  *  the slice by value, so the select only carries the kind; the command text is
@@ -80,6 +81,7 @@ export function RadialMenuSection({
   getPluginName,
   getPluginManifestIcon,
 }: Props): JSX.Element {
+  const gameText = useGameText()
   const appMacros = settings.appMacros ?? []
   const macroIndex = appMacros.findIndex((entry) => entry.action === RADIAL_MACRO_ACTION)
   const hotkey = macroIndex >= 0 ? appMacros[macroIndex].hotkey : ''
@@ -303,7 +305,7 @@ export function RadialMenuSection({
                       <optgroup label={m.settings_radial_group_actions()}>
                         {APP_MACRO_DEFS.map((d) => (
                           <option key={d.id} value={`appmacro:${d.id}`}>
-                            {d.label}
+                            {gameText.mod(d.label)}
                           </option>
                         ))}
                       </optgroup>
@@ -346,7 +348,7 @@ export function RadialMenuSection({
                         </option>
                         {presetOptions.map((opt) => (
                           <option key={opt.id} value={opt.id}>
-                            {opt.label}
+                            {gameText.mod(opt.label)}
                           </option>
                         ))}
                       </select>

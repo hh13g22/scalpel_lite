@@ -4,6 +4,8 @@ import type { RegexPresetTag } from '@shared/types'
 import type { MapAffix } from '@shared/data/regex/map-mods'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import type { ModListBadge } from './ModList'
+import type { CnText } from '@shared/cn/cn-text'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Shared palette for the regex-tool UI. Keyed by semantic role so every tab / list /
  *  tag that wants "the avoid color" resolves to the same hex, re-themeable from one
@@ -26,8 +28,20 @@ export const ROW_LABEL_CLASS = 'text-[12px] leading-snug text-text'
 /** The P/S badge on every map mod row. Pass it last in a row's badges so the letters
  *  sit in one column at the row's right edge. */
 export const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {
-  prefix: { label: 'P', color: 'var(--text-dim)', title: 'Prefix' },
-  suffix: { label: 'S', color: 'var(--text-dim)', title: 'Suffix' },
+  prefix: {
+    label: 'P',
+    color: 'var(--text-dim)',
+    get title() {
+      return m.craft_prefix()
+    },
+  },
+  suffix: {
+    label: 'S',
+    color: 'var(--text-dim)',
+    get title() {
+      return m.craft_suffix()
+    },
+  },
 }
 
 /** The custom checkbox visual shared across the regex tool's tabs: a small rounded
@@ -78,6 +92,12 @@ export function formatModText(text: string): string {
     .replace(/\d+[-to ]*\d*%/g, '#%')
     .replace(/\d+[-to ]*\d+/g, '#')
     .replace(/\|/g, ' - ')
+}
+
+/** The row text in the menu language (display and search only: the stash regex is built from the
+ *  mod's own fragment). */
+export function shownModText(text: string, t: CnText): string {
+  return formatModText(t.mod(text.replace(/\|/g, '\n')).replace(/\n/g, '|'))
 }
 
 /** Read a JSON value from localStorage with a fallback + optional custom parser. The

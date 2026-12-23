@@ -1,6 +1,7 @@
 import type { AdaptiveMode, AffixesPrechecked, TimelessSearch } from '@shared/types'
 import { TRADE_PRICE_OPTIONS, type TradePriceOption, type TradePriceOptionEntry } from '@shared/trade-price-options'
 import { m } from '@shared/paraglide/messages.js'
+import type { CnText } from '@shared/cn/cn-text'
 export type { AdaptiveMode, AffixesPrechecked }
 export { defaultPriceOption, normalizePriceOption } from '@shared/trade-price-options'
 
@@ -53,6 +54,10 @@ export type PriceOption = TradePriceOption
 export function getPriceOptions(version: 1 | 2): ReadonlyArray<TradePriceOptionEntry> {
   return TRADE_PRICE_OPTIONS[version]
 }
+
+/** The buyout-currency options in the menu language. */
+export const priceOptionsIn = (options: ReadonlyArray<TradePriceOptionEntry>, t: CnText): TradePriceOptionEntry[] =>
+  options.map((o) => ({ ...o, label: t.text(o.label), group: o.group && t.text(o.group) }))
 
 const PRIMARY_CURRENCY_SWAPS: Record<1 | 2, Record<string, PriceOption>> = {
   1: { 'Chaos Orb': 'divine', 'Divine Orb': 'chaos' },

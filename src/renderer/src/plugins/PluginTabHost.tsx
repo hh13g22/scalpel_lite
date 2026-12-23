@@ -3,6 +3,7 @@ import { FullScreen } from '@icon-park/react'
 import { PluginErrorBoundary } from './boundary'
 import type { RegisteredTab } from './PluginHost'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText, useTranslatedDom } from '../shared/use-game-text'
 
 interface Props {
   pluginTabs: RegisteredTab[]
@@ -12,6 +13,7 @@ interface Props {
 
 export function PluginTabHost({ pluginTabs, activeId, onPluginError }: Props): JSX.Element | null {
   const containerRef = useRef<HTMLDivElement>(null)
+  const gameText = useGameText()
   const tab = pluginTabs.find((t) => t.pluginId === activeId)
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function PluginTabHost({ pluginTabs, activeId, onPluginError }: Props): J
       if (containerRef.current) containerRef.current.innerHTML = ''
     }
   }, [tab])
+  useTranslatedDom(containerRef, tab)
 
   if (!tab) return null
   return (
@@ -37,7 +40,7 @@ export function PluginTabHost({ pluginTabs, activeId, onPluginError }: Props): J
           <div className="flex justify-end px-2 py-1 shrink-0">
             <button
               type="button"
-              title={m.plugin_open_window({ title: tab.overlay.title })}
+              title={m.plugin_open_window({ title: gameText.text(tab.overlay.title) })}
               onClick={() => {
                 void window.api.pluginOpenOverlay(tab.pluginId)
               }}

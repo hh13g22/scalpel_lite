@@ -8,6 +8,7 @@ import { SocketOverlayPoe1, type SocketSpec } from '../../components/sockets/Soc
 import { usePoeVersion } from '../poe-version-context'
 import { isSkillGem } from '@shared/poe-item'
 import { m } from '@shared/paraglide/messages.js'
+import { useGameText } from '../use-game-text'
 
 const MOD_SEPARATOR = {
   backgroundImage: 'linear-gradient(90deg, transparent, var(--border) 20%, var(--border) 80%, transparent)',
@@ -69,6 +70,7 @@ function fallbackCopyText(d: Listing['itemData'] & {}, rarity: string): string {
 
 export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }: ExpandedListingProps): JSX.Element {
   const d = l.itemData!
+  const gameText = useGameText()
   const [slotW, slotH] = getItemSize(itemClass, d.name || itemName)
   const artW = slotW * 50
   // PoE2 skill gems can have up to 5 sockets which render as a 2x3 grid 90px tall; bump the art tile so the overlay fits.
@@ -150,7 +152,7 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
           <div className="mt-1 pt-1 w-full flex flex-col gap-[1px]" style={MOD_SEPARATOR}>
             {d.mapProperties.map((p, i) => (
               <div key={i} className="text-[10px] text-text-dim">
-                {p.name}: <span className="text-[#88ccff] font-semibold">{p.value}</span>
+                {gameText.mod(p.name)}: <span className="text-[#88ccff] font-semibold">{p.value}</span>
               </div>
             ))}
           </div>
@@ -234,17 +236,17 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
           <div className="text-[10px] text-text-dim flex gap-2">
             {d.armour ? (
               <span>
-                AR: <span className="text-[#88ccff] font-semibold">{d.armour}</span>
+                {m.trade_armour_short()}: <span className="text-[#88ccff] font-semibold">{d.armour}</span>
               </span>
             ) : null}
             {d.evasion ? (
               <span>
-                EV: <span className="text-[#88ccff] font-semibold">{d.evasion}</span>
+                {m.trade_evasion_short()}: <span className="text-[#88ccff] font-semibold">{d.evasion}</span>
               </span>
             ) : null}
             {d.energyShield ? (
               <span>
-                ES: <span className="text-[#88ccff] font-semibold">{d.energyShield}</span>
+                {m.trade_es_short()}: <span className="text-[#88ccff] font-semibold">{d.energyShield}</span>
               </span>
             ) : null}
           </div>
@@ -255,17 +257,17 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
           <div className="text-[10px] text-text-dim flex gap-2">
             {d.pdps ? (
               <span>
-                pDPS: <span className="text-[#88ccff] font-semibold">{Math.round(d.pdps)}</span>
+                {m.trade_pdps_short()}: <span className="text-[#88ccff] font-semibold">{Math.round(d.pdps)}</span>
               </span>
             ) : null}
             {d.edps ? (
               <span>
-                eDPS: <span className="text-[#88ccff] font-semibold">{Math.round(d.edps)}</span>
+                {m.trade_edps_short()}: <span className="text-[#88ccff] font-semibold">{Math.round(d.edps)}</span>
               </span>
             ) : null}
             {d.dps ? (
               <span>
-                DPS: <span className="text-[#88ccff] font-semibold">{Math.round(d.dps)}</span>
+                {m.trade_dps_short()}: <span className="text-[#88ccff] font-semibold">{Math.round(d.dps)}</span>
               </span>
             ) : null}
           </div>
@@ -326,7 +328,7 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
                 style={{ color: MOD_COLORS.skill }}
               >
                 {gs.icon && <img src={gs.icon} alt="" className="w-4 h-4 object-contain" />}
-                <span>{m.trade_grants_skill({ skill: gs.text })}</span>
+                <span>{m.trade_grants_skill({ skill: gameText.text(gs.text) })}</span>
               </div>
             ))}
           </div>
