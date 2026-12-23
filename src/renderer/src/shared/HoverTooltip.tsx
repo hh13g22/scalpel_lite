@@ -8,8 +8,8 @@ import { scaledPx } from './font-scale'
 const SHOW_DELAY_MS = 90
 
 interface HoverTooltipProps {
-  /** Tooltip content, usually a string. */
-  text: ReactNode
+  /** Text shown in the tooltip. */
+  text: string
   /** The element the tooltip is anchored to (the price chip). */
   children: ReactNode
   /** Extra classes on the inline-flex wrapper (e.g. `shrink-0` to preserve a

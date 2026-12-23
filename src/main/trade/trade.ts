@@ -5,7 +5,6 @@ import { getTradeUrls } from '@shared/endpoints'
 import type { TradeActionResult } from '@shared/types'
 import { stripTradeTokens } from '@shared/game-text'
 import { hasGeneratedName } from '@shared/poe-item'
-import type { SocketedRune } from '@shared/socketed-rune'
 import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow } from '../overlay'
@@ -146,7 +145,7 @@ interface TradeListing {
     /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
     veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
-    sockets?: Array<{ group: number; sColour: string; rune?: SocketedRune }>
+    sockets?: Array<{ group: number; sColour: string }>
     gemLevel?: number
     quality?: number
     corrupted?: boolean
@@ -159,7 +158,6 @@ interface TradeListing {
     storedExperience?: number
     memoryStrands?: number
     intangibility?: number
-    modStatIds?: Record<string, Record<string, string>>
     modTiers?: Record<string, { tier: string; name: string; ranges: string }>
     rarity?: string
     mapProperties?: Array<{ name: string; value: string }>
@@ -751,16 +749,6 @@ export interface FetchEntry {
     ilvl?: number
     /** PoE2 rune sockets also carry `type: 'rune'`. */
     sockets?: Array<{ group: number; sColour: string; type?: string }>
-    /** Socketed items. Skill gems granted by the item ride here too, with no `socket`. */
-    socketedItems?: Array<{
-      typeLine?: string
-      baseType?: string
-      icon?: string
-      socketedIcon?: string
-      socket?: number
-      explicitMods?: FetchItemMod[]
-      bondedMods?: FetchItemMod[]
-    }>
     properties?: Array<{ name: string; values: Array<[string, number]>; type?: number; displayMode?: number }>
     requirements?: Array<{ name: string; values: Array<[string, number]>; displayMode?: number }>
     additionalProperties?: Array<{ name: string; values: Array<[string, number]>; type?: number }>
@@ -799,44 +787,6 @@ export interface FetchEntry {
       supports?: Array<{ name: string; tier?: number }>
     }>
   }
-}
-
-/** Index the displayed lines before folding or sorting them. A hybrid's magnitude
- *  hashes can describe other stats, so use the line's own hash. Older responses
- *  keep it at the same index in extended.hashes, independent of tier data. */
-function listingModStatIds(item: NonNullable<FetchEntry['item']>): Record<string, Record<string, string>> {
-  const ids: Record<string, Record<string, string>> = {}
-  for (const group of ['explicit', 'implicit', 'enchant', 'rune', ...MOD_CATEGORY_FLAGS] as const) {
-    const entries = item[`${group}Mods`]
-    entries?.forEach((entry, index) => {
-      const inline = typeof entry === 'string' ? undefined : entry.hash
-      const hash = inline ?? item.extended?.hashes?.[group]?.[index]?.[0]
-      if (typeof hash !== 'string' || !hash.includes('.')) return
-      const domain = modEntryCategory(entry) ?? group
-      const lines = (ids[domain] ??= {})
-      lines[stripTradeTokens(modEntryText(entry))] = hash.replace(/^stat\./, '')
-    })
-  }
-  return ids
-}
-
-/** Item sockets with each PoE2 rune attached to the socket it sits in. */
-function socketsWithRunes(item: NonNullable<FetchEntry['item']>) {
-  const { sockets, socketedItems } = item
-  if (!socketedItems?.length) return sockets
-  const clean = (mods?: FetchItemMod[]): string[] => (mods ?? []).map((e) => stripTradeTokens(modEntryText(e)))
-  return sockets?.map((socket, index) => {
-    const held = socket.type === 'rune' ? socketedItems.find((s) => s.socket === index) : undefined
-    if (!held) return socket
-    const rune: SocketedRune = {
-      name: held.typeLine || held.baseType || '',
-      icon: held.icon,
-      socketedIcon: held.socketedIcon,
-      mods: clean(held.explicitMods),
-      bondedMods: clean(held.bondedMods),
-    }
-    return { ...socket, rune }
-  })
 }
 
 /** Map raw `/fetch` result entries into the renderer-facing TradeListing model.
@@ -907,13 +857,12 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             craftedMods: crafted,
             foulbornMods: foulborn,
             desecratedMods: desecrated,
-            modStatIds: listingModStatIds(r.item),
             // Each veiled entry's description is its slot ("Prefix02", "Suffix04").
             veiledSlots: r.item.veiledMods?.length
               ? r.item.veiledMods.map((e) => (/^suffix/i.test(modEntryText(e)) ? 'suffix' : 'prefix'))
               : undefined,
             ilvl: r.item.ilvl,
-            sockets: socketsWithRunes(r.item),
+            sockets: r.item.sockets,
             gemLevel: (() => {
               const value = r.item.properties?.find((p) => stripTradeTokens(p.name) === 'Level')?.values?.[0]?.[0]
               return value ? parseInt(value, 10) : undefined
@@ -1371,7 +1320,35 @@ export function _resetListingActionsForTests(): void {
 
 async function fetchAndMapListings(ids: string[], queryId: string): Promise<TradeListing[]> {
   const fetchResult = (await fetchJson(getTradeUrls(getPoeVersion()).fetch(ids.join(','), queryId))) as {
-    result: Array<FetchEntry | null>
+    result: Array<{
+      id: string
+      listing: {
+        price?: { amount: number; currency: string }
+        account: { name: string; lastCharacterName?: string; online?: { status?: string } }
+        indexed?: string
+        whisper?: string
+        method?: string
+        fee?: number
+        offers?: unknown[]
+        hideout_token?: string
+        whisper_token?: string
+      }
+      item?: {
+        name?: string
+        baseType?: string
+        typeLine?: string
+        frameType?: number
+        icon?: string
+        ilvl?: number
+        implicitMods?: FetchItemMod[]
+        explicitMods?: FetchItemMod[]
+        properties?: Array<{ name: string; values: Array<[string, number]> }>
+        corrupted?: boolean
+        duplicated?: boolean
+        identified?: boolean
+        extended?: { text?: string }
+      }
+    }>
   }
 
   // Same null-entry guard as searchTrade: the fetch endpoint occasionally
@@ -1410,9 +1387,6 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           // receive the raw entry. Mirrors parseFetchedListings (#PoE2 fetch).
           explicitMods: (r.item.explicitMods ?? []).map((e) => stripTradeTokens(modEntryText(e))),
           implicitMods: r.item.implicitMods?.map((e) => stripTradeTokens(modEntryText(e))),
-          enchantMods: r.item.enchantMods?.map((e) => stripTradeTokens(modEntryText(e))),
-          runeMods: r.item.runeMods?.map((e) => stripTradeTokens(modEntryText(e))),
-          modStatIds: listingModStatIds(r.item),
           // The preview colours mods by these buckets; GGG folds them all into
           // explicitMods now, so split them back out here too (#512).
           fracturedMods: pickCategory(r.item.explicitMods, 'fractured'),
@@ -1420,7 +1394,6 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           foulbornMods: pickCategory(r.item.explicitMods, 'mutated'),
           desecratedMods: pickCategory(r.item.explicitMods, 'desecrated'),
           ilvl: r.item.ilvl,
-          sockets: socketsWithRunes(r.item),
           // ExpandedListing surfaces these flags as status chips (Corrupted, Mirrored,
           // Unidentified); the regular trade path includes them, so map-regex listings
           // should too or corrupted maps silently appear as if they weren't.
@@ -1429,7 +1402,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           identified: r.item.identified,
           mapProperties: r.item.properties
             ?.filter((p) => p.values?.[0]?.[0] != null)
-            .map((p) => ({ name: stripTradeTokens(p.name), value: stripTradeTokens(p.values[0][0]) })),
+            .map((p) => ({ name: p.name, value: p.values[0][0] })),
           copyText: listingCopyText(r.item),
         }
       : undefined,

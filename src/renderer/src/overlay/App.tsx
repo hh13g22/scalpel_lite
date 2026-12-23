@@ -1034,10 +1034,6 @@ export default function App(): JSX.Element {
                       item={priceCheckData.item}
                       priceInfo={priceCheckData.priceInfo}
                       statFilters={priceCheckData.statFilters}
-                      hideBondedMods={!settings?.tradeShowBondedMods}
-                      modHighlight={settings?.tradeModHighlight}
-                      showNudger={settings?.tradeShowNudger}
-                      showSearchLabels={settings?.tradeShowSearchLabels}
                       league={priceCheckData.league}
                       poeVersion={poeVersion ?? 1}
                       chaosPerDivine={priceCheckData.chaosPerDivine}

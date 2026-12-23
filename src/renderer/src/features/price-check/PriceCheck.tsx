@@ -7,7 +7,17 @@ import { getGameFeatures } from '@shared/game-features'
 import type { ExchangeDetails } from '@shared/contracts/exchange'
 import type { UniqueTrackerDetails } from '@shared/contracts/unique-tracker'
 import { isVendorExchangeItem } from '@shared/data/trade/bulk-exchange-eligibility'
-import { RARITY_COLORS, iconMap, getItemIcon, formatPrice, getItemSize } from './constants'
+import {
+  RARITY_COLORS,
+  INFLUENCE_ICONS,
+  iconMap,
+  getItemIcon,
+  formatPrice,
+  getItemSize,
+  getChipColor,
+  TERNARY_CHIP_IDS,
+  MINMAX_CHIP_IDS,
+} from './constants'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { FaustusBanner } from './FaustusBanner'
 import { AngeBanner } from './AngeBanner'
@@ -18,21 +28,8 @@ import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
-import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
-import { isItemChip } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
-import {
-  LABELED_LIST_STYLE,
-  type LabelNeighbor,
-  SectionLabel,
-  type StatSection,
-  groupBySection,
-  reopenActiveSections,
-  statSection,
-  uncheckSection,
-} from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
-import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
 import { ListingRowsSkeleton } from './PriceCheckSkeleton'
 import { RateLimitBar } from '../../components/primitives/RateLimitBar'
@@ -82,10 +79,6 @@ export function PriceCheck({
   item,
   priceInfo,
   statFilters: initialFilters,
-  hideBondedMods,
-  modHighlight,
-  showNudger,
-  showSearchLabels = true,
   league,
   poeVersion,
   chaosPerDivine,
@@ -192,14 +185,9 @@ export function PriceCheck({
   )
   const [filtersCollapsed, setFiltersCollapsed] = useState(false)
   const [collapsedVisibleIndices, setCollapsedVisibleIndices] = useState<Set<number> | null>(null)
-  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<StatSection>>(new Set())
-  useEffect(() => {
-    setCollapsedSections((prev) => reopenActiveSections(prev, filters))
-  }, [filters])
   const [expandedListing, setExpandedListing] = useState<string | null>(null)
   const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
   const [listings, setListings] = useState<Listing[]>([])
-  const [modSearch, setModSearch] = useState<ModSearch>()
   const priceChipMinWidth = useMemo(() => {
     const maxDigits = listings.reduce((max, l) => Math.max(max, l.price ? String(l.price.amount).length : 0), 0)
     return 38 + maxDigits * 9
@@ -451,33 +439,11 @@ export function PriceCheck({
       null,
     ) !== null
 
-  /** Rows that stay above the "more filters" fold for a given filter state. */
-  const rowsAboveFold = (active: StatFilter[]): Set<number> => {
-    // Enabled filters stay visible when collapsed.
-    // Also keep rows that were originally on before auto-Base disabled them, so the user
-    // can still see the "turned off" rows above the fold rather than hidden behind "more filters".
-    const visible = new Set(active.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-    if (baseModeExpandedIndices.current) {
-      for (const i of baseModeExpandedIndices.current) visible.add(i)
-    }
-    // A Forbidden Shako's randomized supports stay above the fold even when unchecked.
-    // When both slots roll the SAME support only the higher one can be searched (two filters on one indexable id
-    // match nothing), so the twin arrives disabled -- but it is still a mod printed on
-    // the item, and hiding it reads as the price checker having lost it (#564).
-    active.forEach((f, i) => {
-      if (f.randomSupport) visible.add(i)
-    })
-    return visible
-  }
-
   const resetToDefaults = (): void => {
     const df = defaultFiltersRef.current
     const ds = defaultSettingsRef.current
     if (!df || !ds) return
     setFilters(df)
-    // Bring back rows a search or "hide unused" folded away while they were unticked.
-    setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(df)]))
-    setCollapsedSections(new Set())
     setListedTime(ds.listedTime)
     setPriceOption(ds.priceOption)
     setStatusOption(ds.statusOption)
@@ -512,17 +478,6 @@ export function PriceCheck({
     setSearching(false)
   }
 
-  // Rows of a collapsed section are all unticked, but they stay above the "more filters"
-  // fold if they were there before. Otherwise the section's label, and the chevron that
-  // reopens it, would vanish on the next search.
-  const addCollapsedSectionRows = (visible: Set<number>): void => {
-    if (!showSearchLabels) return
-    filters.forEach((f, i) => {
-      if (isItemChip(f) || !collapsedSections.has(statSection(f.type))) return
-      if (!collapsedVisibleIndices || collapsedVisibleIndices.has(i)) visible.add(i)
-    })
-  }
-
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
   // array travels by argument rather than through state.
@@ -540,8 +495,23 @@ export function PriceCheck({
     setSearched(true)
     if (!skipCollapse) {
       setFiltersCollapsed(true)
-      const enabledIndices = rowsAboveFold(active)
-      addCollapsedSectionRows(enabledIndices)
+      // Snapshot which filters are currently enabled -- these stay visible when collapsed.
+      // Also keep rows that were originally on before auto-Base disabled them, so the user
+      // can still see the "turned off" rows above the fold rather than hidden behind "more filters".
+      const enabledIndices = new Set(active.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+      if (baseModeExpandedIndices.current) {
+        for (const i of baseModeExpandedIndices.current) enabledIndices.add(i)
+      }
+      // Rune rows stay above the fold even when unchecked: a socketed rune is an intrinsic,
+      // visible part of the item (like the trade site shows it), and a resistance rune folds
+      // into a pseudo, so its own chip is off by default yet should still be seen.
+      // Same for a Forbidden Shako's randomized supports. When both slots roll the SAME
+      // support only the higher one can be searched (two filters on one indexable id
+      // match nothing), so the twin arrives disabled -- but it is still a mod printed on
+      // the item, and hiding it reads as the price checker having lost it (#564).
+      active.forEach((f, i) => {
+        if (f.type === 'rune' || f.randomSupport) enabledIndices.add(i)
+      })
       setCollapsedVisibleIndices(enabledIndices)
     }
     lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption })
@@ -563,7 +533,6 @@ export function PriceCheck({
         { listedTime, priceOption, statusOption },
       )
       setListings(result.listings)
-      setModSearch(buildModSearch(active, result.loginRequiredPseudoIds))
       setTotal(result.total)
       setQueryId(result.queryId)
       queryIdRef.current = result.queryId
@@ -642,19 +611,6 @@ export function PriceCheck({
 
   const toggleFilter = (idx: number): void => {
     setFilters((prev) => toggleFilterAt(prev, idx))
-  }
-
-  // Collapsing takes the section out of the search. Expanding only shows the rows again;
-  // it leaves them unticked.
-  const toggleSection = (section: StatSection): void => {
-    const collapsing = !collapsedSections.has(section)
-    if (collapsing) setFilters((prev) => uncheckSection(prev, section))
-    setCollapsedSections((prev) => {
-      const next = new Set(prev)
-      if (collapsing) next.add(section)
-      else next.delete(section)
-      return next
-    })
   }
 
   const updateFilterMin = (idx: number, val: string): void => {
@@ -785,10 +741,42 @@ export function PriceCheck({
           </div>
         )}
 
-        {!isBulk && filters.some((f) => isItemChip(f) || f.value != null || f.min != null || f.max != null) && (
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-1">
-              {!showNudger && <ExactChip filters={filters} setFilters={setFilters} />}
+        {/* Chip filters (sockets, links, quality, ilvl, exact values) -- hide for bulk items */}
+        {!isBulk &&
+          (filters.some((f) => f.type === 'socket' || f.type === 'misc') ||
+            filters.some((f) => f.type !== 'socket' && f.type !== 'misc' && f.value != null)) && (
+            <div className="flex gap-[6px] flex-wrap">
+              {/* Exact Values chip */}
+              {(() => {
+                const hasStatFilters = filters.some(
+                  (f) => f.type !== 'socket' && f.type !== 'misc' && f.type !== 'timeless' && f.value != null,
+                )
+                if (!hasStatFilters) return null
+                const isFullValues = filters.every(
+                  (f) =>
+                    f.type === 'socket' ||
+                    f.type === 'misc' ||
+                    f.type === 'timeless' ||
+                    !f.enabled ||
+                    f.value == null ||
+                    f.min === f.value,
+                )
+                return (
+                  <FilterChip
+                    label={m.price_check_exact_values()}
+                    active={isFullValues}
+                    onClick={() =>
+                      setFilters((prev) =>
+                        prev.map((f) => {
+                          if (f.type === 'socket' || f.type === 'misc' || f.type === 'timeless') return f
+                          if (f.value == null) return f
+                          return { ...f, min: f.value }
+                        }),
+                      )
+                    }
+                  />
+                )
+              })()}
               {/* Base chip -- hidden for mirrored items, which can't be crafted on.
                   Keyed off the item property, not the mirrored search chip's state,
                   so toggling that filter on a non-mirrored item doesn't drop the chip. */}
@@ -825,7 +813,6 @@ export function PriceCheck({
 
                 return (
                   <FilterChip
-                    compact
                     label={m.price_check_base()}
                     active={isBaseMode}
                     onClick={() => {
@@ -848,7 +835,6 @@ export function PriceCheck({
                   const active = isCraftingReadyState(filters, includeImplicits)
                   return (
                     <FilterChip
-                      compact
                       label={m.price_check_crafting_ready()}
                       active={active}
                       onClick={() => {
@@ -870,179 +856,199 @@ export function PriceCheck({
                     />
                   )
                 })()}
+              {/* Filter chips (sockets, quality, ilvl, influence, etc.) */}
+              {filters.map((f, i) => {
+                if (f.type !== 'socket' && f.type !== 'misc') return null
+                if (TERNARY_CHIP_IDS.has(f.id)) return null
+                if (MINMAX_CHIP_IDS.has(f.id)) return null
+                return (
+                  <FilterChip
+                    key={i}
+                    label={f.text}
+                    active={f.enabled}
+                    onClick={() => toggleFilter(i)}
+                    color={getChipColor(f.id)}
+                    icon={f.id.startsWith('misc.influence_') ? INFLUENCE_ICONS[f.id] : undefined}
+                  />
+                )
+              })}
+              {/* Timeless jewel chips */}
+              {filters.map((f, i) => {
+                if (f.type !== 'timeless') return null
+                return <FilterChip key={i} label={f.text} active={f.enabled} onClick={() => toggleFilter(i)} />
+              })}
+              {/* Ternary chips (corrupted / mirrored / fractured) */}
+              {filters.map((f, i) =>
+                TERNARY_CHIP_IDS.has(f.id) ? (
+                  <FilterChip
+                    key={i}
+                    label={f.text}
+                    state={f.chipState}
+                    onChange={(next) =>
+                      setFilters((prev) => prev.map((g, j) => (j === i ? { ...g, chipState: next } : g)))
+                    }
+                  />
+                ) : null,
+              )}
+              {/* Minmax chips (ilvl) */}
+              {filters.map((f, i) =>
+                MINMAX_CHIP_IDS.has(f.id) ? (
+                  <FilterChip
+                    key={i}
+                    label={f.text}
+                    mode="minmax"
+                    state={f.chipState}
+                    onChange={(next) =>
+                      setFilters((prev) =>
+                        prev.map((g, j) => {
+                          if (j !== i) return g
+                          if (next === 'min') return { ...g, chipState: next, enabled: true, min: g.value, max: null }
+                          if (next === 'max') return { ...g, chipState: next, enabled: true, min: null, max: g.value }
+                          return { ...g, chipState: undefined, enabled: false }
+                        }),
+                      )
+                    }
+                  />
+                ) : null,
+              )}
               <BuyoutCurrencyChip
                 version={poeVersion}
                 value={priceOption}
                 defaultValue={defaultSettingsRef.current?.priceOption ?? priceOption}
                 onChange={setPriceOption}
               />
-              <FilterChip
-                compact
-                label={m.price_check_settings()}
-                active={showSettings}
-                onClick={() => setShowSettings((v) => !v)}
-              />
-              {differsFromDefaults && (
+              {/* Per-search Settings chip -- toggles a dropdown row above the search button */}
+              {!isBulk && (
                 <FilterChip
-                  compact
+                  label={m.price_check_settings()}
+                  active={showSettings}
+                  onClick={() => setShowSettings((v) => !v)}
+                />
+              )}
+              {!isBulk && differsFromDefaults && (
+                <FilterChip
                   label={m.price_check_reset()}
+                  active={false}
                   solidInactive
                   onClick={resetToDefaults}
                   title={restored ? m.price_check_reset_restored_title() : m.price_check_reset_default_title()}
                 />
               )}
             </div>
-            <ItemFilterChips filters={filters} setFilters={setFilters} />
-          </div>
-        )}
+          )}
 
         {/* Stat filters (defence, pseudo, explicit, implicit, crafted) -- hide for bulk items */}
         {!isBulk &&
           (() => {
-            const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
-            const isSectionCollapsed = (f: StatFilter): boolean =>
-              showSearchLabels && collapsedSections.has(statSection(f.type))
-            // "More filters" also reopens collapsed sections, so their rows count as hidden.
-            const hiddenCount = statFilters.filter(({ f, i }) =>
+            const statFilters = filters
+              .map((f, i) => ({ f, i }))
+              .filter(({ f }) => f.type !== 'socket' && f.type !== 'misc' && f.type !== 'timeless')
+            const hiddenCount =
               filtersCollapsed && collapsedVisibleIndices
-                ? !collapsedVisibleIndices.has(i) || isSectionCollapsed(f)
-                : !f.enabled,
-            ).length
+                ? statFilters.filter(({ i }) => !collapsedVisibleIndices.has(i)).length
+                : statFilters.filter(({ f }) => !f.enabled).length
 
             if (statFilters.length === 0) return null
 
             // When collapsed, show filters that were enabled at time of search (snapshot)
             // Toggling a filter after search doesn't move it -- it stays in place
-            const shownStats =
+            const visibleStats =
               filtersCollapsed && collapsedVisibleIndices
                 ? statFilters.filter(({ i }) => collapsedVisibleIndices.has(i))
                 : statFilters
-            const visibleStats = showSearchLabels ? groupBySection(shownStats) : shownStats
-            let drawnRows = 0
-            let above: LabelNeighbor | null = null
 
             return (
-              <div
-                className={`flex flex-col rounded-none mx-[-14px] p-0 ${showSearchLabels ? '' : 'bg-black/20'}`}
-                style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
-              >
+              <div className="bg-black/20 flex flex-col rounded-none mx-[-14px] p-0">
                 {/* Visible filters */}
-                {visibleStats.map(({ f, i }, listIdx) => {
-                  const section = statSection(f.type)
-                  const collapsed = isSectionCollapsed(f)
-                  const startsSection = listIdx === 0 || section !== statSection(visibleStats[listIdx - 1].f.type)
-                  // Rows of collapsed sections aren't drawn, so they don't take a stripe.
-                  const rowIdx = drawnRows
-                  const row: LabelNeighbor | null = collapsed ? null : { f, rowIdx }
-                  const label = showSearchLabels && startsSection && (
-                    <SectionLabel
-                      section={section}
-                      above={above}
-                      below={row}
+                {visibleStats.map(({ f, i }, rowIdx) => (
+                  <Fragment key={i}>
+                    <StatFilterRow
                       fadeUnchecked={!noFadeUnchecked}
-                      collapsed={collapsed}
-                      onToggle={() => toggleSection(section)}
+                      f={f}
+                      i={i}
+                      rowIdx={rowIdx}
+                      toggleFilter={toggleFilter}
+                      updateFilterMin={updateFilterMin}
+                      updateFilterMax={updateFilterMax}
+                      itemRarity={item.rarity}
+                      onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
                     />
-                  )
-                  above = row
-                  if (collapsed) return <Fragment key={i}>{label}</Fragment>
-                  drawnRows++
-                  return (
-                    <Fragment key={i}>
-                      {label}
-                      <StatFilterRow
-                        fadeUnchecked={!noFadeUnchecked}
-                        f={f}
-                        i={i}
-                        rowIdx={rowIdx}
-                        toggleFilter={toggleFilter}
-                        updateFilterMin={updateFilterMin}
-                        updateFilterMax={updateFilterMax}
-                        itemRarity={item.rarity}
-                        onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
-                      />
-                      {/* This pseudo needs a Weighted Sum search, which the trade API
+                    {/* This pseudo needs a Weighted Sum search, which the trade API
                         only allows for logged-in users; it was dropped this search. */}
-                      {loginRequiredPseudoIds.includes(f.id) && (
-                        <div
-                          className="px-3 pt-2 pb-2"
-                          // Match the StatFilterRow alternating background (same rowIdx)
-                          // so the tip reads as part of its pseudo's row, not a gap.
-                          style={{ background: zebraRowBg(rowIdx) }}
-                        >
-                          <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
-                            >
-                              {m.price_check_login()}
-                            </span>{' '}
-                            {m.price_check_pseudo_login_suffix()}
-                          </DismissibleTip>
-                        </div>
-                      )}
-                      {/* This support searched item-wide instead of on its own skill:
+                    {loginRequiredPseudoIds.includes(f.id) && (
+                      <div
+                        className="px-3 pt-2 pb-2"
+                        // Match the StatFilterRow alternating background (same rowIdx)
+                        // so the tip reads as part of its pseudo's row, not a gap.
+                        style={{ background: zebraRowBg(rowIdx) }}
+                      >
+                        <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
+                          <span
+                            className="font-bold underline cursor-pointer"
+                            onClick={() => {
+                              login().then(() => doSearch())
+                            }}
+                          >
+                            {m.price_check_login()}
+                          </span>{' '}
+                          {m.price_check_pseudo_login_suffix()}
+                        </DismissibleTip>
+                      </div>
+                    )}
+                    {/* This support searched item-wide instead of on its own skill:
                         the scoped form is a `mercenary` stat group, and anonymous
                         queries only fit one. Shown once, on the first such row. */}
-                      {loginRequiredMercenaryIds[0] === f.id && (
-                        <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                          <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                            {m.price_check_mercenary_login_prefix()}{' '}
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
-                            >
-                              {m.price_check_login_dot()}
-                            </span>
-                          </DismissibleTip>
-                        </div>
-                      )}
-                    </Fragment>
-                  )
-                })}
+                    {loginRequiredMercenaryIds[0] === f.id && (
+                      <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
+                        <DismissibleTip id="mercenary-support-login" dismissible={false}>
+                          {m.price_check_mercenary_login_prefix()}{' '}
+                          <span
+                            className="font-bold underline cursor-pointer"
+                            onClick={() => {
+                              login().then(() => doSearch())
+                            }}
+                          >
+                            {m.price_check_login_dot()}
+                          </span>
+                        </DismissibleTip>
+                      </div>
+                    )}
+                  </Fragment>
+                ))}
 
-                {/* Footer: collapse toggle on the left, range steps on the right */}
-                <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
-                  {/* Show more / hide toggle when collapsed after search */}
-                  {filtersCollapsed && hiddenCount > 0 && (
-                    <div
-                      onClick={() => {
-                        setFiltersCollapsed(false)
-                        setCollapsedVisibleIndices(null)
-                        setCollapsedSections(new Set())
-                      }}
-                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
-                    >
-                      <span className="text-[10px] text-text-dim">&#9654;</span>
-                      <span className="text-[11px] text-text-dim">
-                        {hiddenCount === 1
-                          ? m.price_check_more_filters_one({ count: hiddenCount })
-                          : m.price_check_more_filters_many({ count: hiddenCount })}
-                      </span>
-                    </div>
-                  )}
+                {/* Show more / hide toggle when collapsed after search */}
+                {filtersCollapsed && hiddenCount > 0 && (
+                  <div
+                    onClick={() => {
+                      setFiltersCollapsed(false)
+                      setCollapsedVisibleIndices(null)
+                    }}
+                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
+                  >
+                    <span className="text-[10px] text-text-dim">&#9654;</span>
+                    <span className="text-[11px] text-text-dim">
+                      {hiddenCount === 1
+                        ? m.price_check_more_filters_one({ count: hiddenCount })
+                        : m.price_check_more_filters_many({ count: hiddenCount })}
+                    </span>
+                  </div>
+                )}
 
-                  {/* Collapse toggle when expanded and has disabled */}
-                  {!filtersCollapsed && searched && hiddenCount > 0 && (
-                    <div
-                      onClick={() => {
-                        setFiltersCollapsed(true)
-                        const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-                        addCollapsedSectionRows(visible)
-                        setCollapsedVisibleIndices(visible)
-                      }}
-                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
-                    >
-                      <span className="text-[10px] text-text-dim">&#9650;</span>
-                      <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
-                    </div>
-                  )}
-                  {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
-                </div>
+                {/* Collapse toggle when expanded and has disabled */}
+                {!filtersCollapsed && searched && hiddenCount > 0 && (
+                  <div
+                    onClick={() => {
+                      setFiltersCollapsed(true)
+                      setCollapsedVisibleIndices(
+                        new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
+                      )
+                    }}
+                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
+                  >
+                    <span className="text-[10px] text-text-dim">&#9650;</span>
+                    <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
+                  </div>
+                )}
               </div>
             )
           })()}
@@ -1195,9 +1201,6 @@ export function PriceCheck({
         {!isBulk && searched && !searching && listings.length > 0 && (
           <TradeListings
             listings={listings}
-            modSearch={modSearch}
-            hideBondedMods={hideBondedMods}
-            modHighlight={modHighlight}
             total={total}
             itemClass={item.itemClass}
             itemName={item.name}

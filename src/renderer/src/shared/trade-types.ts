@@ -1,5 +1,3 @@
-import type { SocketedRune } from '@shared/socketed-rune'
-
 export interface Listing {
   id: string
   price: { amount: number; currency: string } | null
@@ -23,7 +21,7 @@ export interface Listing {
     /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
     veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
-    sockets?: Array<{ group: number; sColour: string; rune?: SocketedRune }>
+    sockets?: Array<{ group: number; sColour: string }>
     gemLevel?: number
     quality?: number
     areaLevel?: number
@@ -40,8 +38,6 @@ export interface Listing {
     memoryStrands?: number
     /** Allflame crafting (3.29) fail chance, whole percent. Lower is better. */
     intangibility?: number
-    /** Trade stat ids by mod domain and displayed line, independent of tier and sort order. */
-    modStatIds?: Record<string, Record<string, string>>
     modTiers?: Record<string, { tier: string; name: string; ranges: string }>
     grantedSkills?: Array<{ text: string; icon?: string }>
     /** Mercenary Warrant kit: each skill with the supports linked to it, in the

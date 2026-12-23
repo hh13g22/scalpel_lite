@@ -1,13 +1,10 @@
 import { Star } from '@icon-park/react'
-import { useMemo } from 'react'
-import type { ModHighlight } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ATZOATL_KEY_ROOMS } from '@shared/data/trade/atzoatl'
 import { ModLine } from './ModLine'
-import { listingMods, type ModSearch } from './listing-mods'
 import { RARITY_COLORS, MOD_COLORS, getItemSize } from './constants'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
-import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
+import { SocketOverlayPoe1, type SocketSpec } from '../../components/sockets/SocketOverlay.poe1'
 import { usePoeVersion } from '../poe-version-context'
 import { isSkillGem } from '@shared/poe-item'
 import { m } from '@shared/paraglide/messages.js'
@@ -21,9 +18,6 @@ const MOD_SEPARATOR = {
 
 interface ExpandedListingProps {
   listing: Listing
-  modSearch?: ModSearch
-  hideBondedMods?: boolean
-  modHighlight?: ModHighlight
   itemClass: string
   itemName: string
   itemRarity: string
@@ -73,17 +67,8 @@ function fallbackCopyText(d: Listing['itemData'] & {}, rarity: string): string {
   return lines.join('\n')
 }
 
-export function ExpandedListing({
-  listing: l,
-  modSearch,
-  hideBondedMods,
-  modHighlight,
-  itemClass,
-  itemName,
-  itemRarity,
-}: ExpandedListingProps): JSX.Element {
+export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }: ExpandedListingProps): JSX.Element {
   const d = l.itemData!
-  const mods = useMemo(() => listingMods(d, modSearch, hideBondedMods), [d, modSearch, hideBondedMods])
   const [slotW, slotH] = getItemSize(itemClass, d.name || itemName)
   const artW = slotW * 50
   // PoE2 skill gems can have up to 5 sockets which render as a 2x3 grid 90px tall; bump the art tile so the overlay fits.
@@ -117,12 +102,7 @@ export function ExpandedListing({
             <img src={l.icon} alt="" className="relative object-contain" style={{ width: artW, height: artH }} />
             {d.sockets && d.sockets.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <SocketOverlay
-                  sockets={d.sockets}
-                  itemClass={itemClass}
-                  itemName={d.name || itemName}
-                  hideBondedMods={hideBondedMods}
-                />
+                <SocketOverlay sockets={d.sockets} itemClass={itemClass} itemName={d.name || itemName} />
               </div>
             )}
           </div>
@@ -292,31 +272,19 @@ export function ExpandedListing({
         )}
 
         {/* Enchant mods */}
-        {mods.enchant.length > 0 && (
+        {d.enchantMods && d.enchantMods.length > 0 && (
           <div className="mt-1 pt-1 w-full" style={MOD_SEPARATOR}>
-            {mods.enchant.map((mod, mi) => (
-              <ModLine
-                key={mi}
-                text={mod.text}
-                color={MOD_COLORS.enchant}
-                comparison={mod.comparison}
-                highlight={modHighlight}
-              />
+            {d.enchantMods.map((mod, mi) => (
+              <ModLine key={mi} text={mod} color={MOD_COLORS.enchant} />
             ))}
           </div>
         )}
 
         {/* Rune mods (PoE2 socketed runes) */}
-        {mods.rune.length > 0 && (
+        {d.runeMods && d.runeMods.length > 0 && (
           <div className="mt-1 pt-1 w-full" style={MOD_SEPARATOR}>
-            {mods.rune.map((mod, mi) => (
-              <ModLine
-                key={mi}
-                text={mod.text}
-                color={MOD_COLORS.rune}
-                comparison={mod.comparison}
-                highlight={modHighlight}
-              />
+            {d.runeMods.map((mod, mi) => (
+              <ModLine key={mi} text={mod} color={MOD_COLORS.rune} />
             ))}
           </div>
         )}
@@ -365,34 +333,53 @@ export function ExpandedListing({
         )}
 
         {/* Implicit mods */}
-        {mods.implicit.length > 0 && (
+        {d.implicitMods && d.implicitMods.length > 0 && (
           <div className="mt-1 pt-1 w-full" style={MOD_SEPARATOR}>
-            {mods.implicit.map((mod, mi) => (
-              <ModLine
-                key={mi}
-                text={mod.text}
-                color={MOD_COLORS.implicit}
-                tierInfo={d.modTiers?.[mod.text]}
-                comparison={mod.comparison}
-                highlight={modHighlight}
-              />
+            {d.implicitMods.map((mod, mi) => (
+              <ModLine key={mi} text={mod} color={MOD_COLORS.implicit} tierInfo={d.modTiers?.[mod]} />
             ))}
           </div>
         )}
 
         {/* Explicit mods */}
-        {(mods.explicit.length > 0 || (d.veiledSlots?.length ?? 0) > 0) && (
+        {((d.explicitMods?.length ?? 0) > 0 || (d.veiledSlots?.length ?? 0) > 0) && (
           <div className="mt-[2px] pt-1 w-full" style={MOD_SEPARATOR}>
-            {mods.explicit.map((mod, mi) => (
-              <ModLine
-                key={mi}
-                text={mod.text}
-                color={MOD_COLORS[mod.domain === 'mutated' ? 'foulborn' : mod.domain]}
-                tierInfo={d.modTiers?.[mod.text]}
-                comparison={mod.comparison}
-                highlight={modHighlight}
-              />
-            ))}
+            {(() => {
+              const fracturedSet = new Set(d.fracturedMods ?? [])
+              const foulbornSet = new Set(d.foulbornMods ?? [])
+              const craftedSet = new Set(d.craftedMods ?? [])
+              const desecratedSet = new Set(d.desecratedMods ?? [])
+              const tiers = d.modTiers
+              const mods = d.explicitMods ?? []
+              const fractured = mods.filter((mod) => fracturedSet.has(mod))
+              const prefixes = mods.filter((mod) => !fracturedSet.has(mod) && tiers?.[mod]?.tier?.startsWith('P'))
+              const suffixes = mods.filter((mod) => !fracturedSet.has(mod) && tiers?.[mod]?.tier?.startsWith('S'))
+              const other = mods.filter(
+                (mod) =>
+                  !fracturedSet.has(mod) &&
+                  !tiers?.[mod]?.tier?.startsWith('P') &&
+                  !tiers?.[mod]?.tier?.startsWith('S'),
+              )
+              const sorted = [...fractured, ...prefixes, ...suffixes, ...other]
+              return sorted.map((mod, mi) => (
+                <ModLine
+                  key={mi}
+                  text={mod}
+                  color={
+                    foulbornSet.has(mod)
+                      ? MOD_COLORS.foulborn
+                      : fracturedSet.has(mod)
+                        ? MOD_COLORS.fractured
+                        : craftedSet.has(mod)
+                          ? MOD_COLORS.crafted
+                          : desecratedSet.has(mod)
+                            ? MOD_COLORS.desecrated
+                            : MOD_COLORS.explicit
+                  }
+                  tierInfo={tiers?.[mod]}
+                />
+              ))
+            })()}
             {/* Unrevealed veiled affixes, last like in game (#693) */}
             {d.veiledSlots?.map((_, vi) => (
               <div key={`veiled-${vi}`} className="text-[10px] text-text-dim text-center">
@@ -427,28 +414,17 @@ function SocketOverlay({
   sockets,
   itemClass,
   itemName,
-  hideBondedMods,
 }: {
-  sockets: NonNullable<NonNullable<Listing['itemData']>['sockets']>
+  sockets: SocketSpec[]
   itemClass: string
   itemName: string
-  hideBondedMods?: boolean
 }): JSX.Element | null {
   const poeVersion = usePoeVersion()
   const sz = 20,
     gap = 5
 
   if (poeVersion === 2) {
-    return (
-      <RuneSocketOverlayPoe2
-        sockets={sockets}
-        hideBondedMods={hideBondedMods}
-        itemClass={itemClass}
-        itemName={itemName}
-        sz={sz}
-        gap={gap}
-      />
-    )
+    return <RuneSocketOverlayPoe2 count={sockets.length} itemClass={itemClass} itemName={itemName} sz={sz} gap={gap} />
   }
 
   return <SocketOverlayPoe1 sockets={sockets} itemClass={itemClass} itemName={itemName} sz={sz} gap={gap} linkPx={5} />

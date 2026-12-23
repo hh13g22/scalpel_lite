@@ -15,7 +15,6 @@ export type {
   AdaptiveMode,
   AffixesPrechecked,
   TimelessSearch,
-  ModHighlight,
 } from './contracts/core'
 
 export type {
