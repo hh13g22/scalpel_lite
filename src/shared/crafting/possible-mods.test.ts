@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import modData from '../data/crafting/mod-data.json'
 import { parseItem } from './parser'
-import { possibleMods, type ModData } from './possible-mods'
+import { possibleMods, type ModData, desecratedMods } from './possible-mods'
 import rareBoots from './__fixtures__/rare-boots.txt?raw'
 import rareGloves from './__fixtures__/rare-gloves.txt?raw'
 
@@ -65,5 +65,21 @@ describe('possibleMods', () => {
     // Only waystone mods, and bleeding is excluded because it is already there.
     expect(all.every((f) => f.tiers.every((t) => !/to maximum Life$/.test(t.text)))).toBe(true)
     expect(all.some((f) => /Bleeding/.test(f.tiers[0].text))).toBe(false)
+  })
+})
+
+describe('desecratedMods', () => {
+  const on = (baseType: string) =>
+    desecratedMods({ ...parseItem(rareGloves)!, baseType, itemLevel: 82, mods: [] }, data)!
+
+  it('keeps an Abyssal-only mod apart from the regular one of the same type', () => {
+    const fissures = on('Wooden Club').suffixes.filter((f) => /additional Fissure/.test(f.tiers[0].text))
+    expect(fissures.map((f) => !!f.abyssal).sort()).toEqual([false, true])
+    expect(new Set(fissures.map((f) => f.type)).size).toBe(2)
+  })
+
+  it("keeps two lords' mods of the same type apart", () => {
+    const flasks = on('Rawhide Belt').prefixes.filter((f) => f.type.startsWith('FlaskChanceToNotConsumeCharges'))
+    expect(flasks.map((f) => f.lord).sort()).toEqual(['Kurgal', 'Ulaman'])
   })
 })

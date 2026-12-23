@@ -151,6 +151,8 @@ export interface ModFamily {
   /** Desecrated-only mod (Abyssal lords' and "Lightless" ones). */
   abyssal?: boolean
   lord?: string
+  /** An item can't have, nor the Well of Souls offer, two mods sharing a group. */
+  groups?: string[]
 }
 
 export interface PossibleMods {
@@ -339,8 +341,10 @@ function familiesFrom(
 ): PossibleMods {
   const itemLevel = item.itemLevel ?? 100
   const families = new Map<string, ModDef[]>()
+  // Abyssal-only mods can share a type with a regular mod, or another lord's: they stay apart.
+  const typeOf = (d: ModDef) => (d.domain === 'desecrated' ? `${d.type}/${d.lord ?? 'Abyssal'}` : d.type)
   for (const def of pool) {
-    const key = `${def.kind}:${def.type}`
+    const key = `${def.kind}:${typeOf(def)}`
     families.set(key, [...(families.get(key) ?? []), def])
   }
 
@@ -354,7 +358,13 @@ function familiesFrom(
     // level 65 Cost Efficiency on an ilvl 61 dagger (December 2026).
     const tiers = sorted[0].domain === 'desecrated' ? allTiers : allTiers.filter((t) => t.level <= itemLevel)
     if (tiers.length === 0) continue
-    const family: ModFamily = { type: sorted[0].type, kind: sorted[0].kind, tiers, allTiers }
+    const family: ModFamily = {
+      type: typeOf(sorted[0]),
+      kind: sorted[0].kind,
+      tiers,
+      allTiers,
+      groups: [...new Set(sorted.flatMap((d) => d.groups))],
+    }
     if (sorted[0].domain === 'desecrated') family.abyssal = true
     if (sorted[0].lord) family.lord = sorted[0].lord
     ;(family.kind === 'prefix' ? result.prefixes : result.suffixes).push(family)

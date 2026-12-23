@@ -1067,6 +1067,7 @@
   "craft_unmark": "点击以取消重铸此词缀",
   "craft_fracture_chance": "可能被破裂：{chance}",
   "craft_chance_note": "添加一条词缀时每条词缀出现的几率，基于 poe2db 的生成权重。",
+  "craft_chance_reveal": "骨头：每条词缀出现在 3 个可选项中的几率。≈ = 深渊专属词缀：真实权重无人知晓，因此按几率相同计算。出现的数量来自 563 次 65 级以上戒指揭示的统计。",
   "craft_chance_split": "有空位的一侧：使用崇高石的几率。已满的一侧：使用混沌石的几率（它会先移除一条词缀）。",
   "craft_chance_estimated": "poe2db 没有这个物品类别的权重：根据其他物品上的相同词缀估算。",
   "craft_chance_incomplete": "? = 权重未知。其他几率会略微偏高。",

@@ -11,6 +11,8 @@ export interface FamilyChance {
   chance?: number
   /** Some of its tiers have no known weight: the chance leaves them out. */
   partial?: boolean
+  /** Its real weight isn't known: counted as likely as the others of its kind. */
+  estimated?: boolean
 }
 
 export interface Chances {
@@ -93,6 +95,69 @@ export function chaosChances(
     const partial = known.length < f.tiers.length
     if (partial) result.incomplete = true
     result.families.set(familyKey(f), { chance: chance.get(familyKey(f)) ?? 0, partial })
+  }
+  return result
+}
+
+/** One way a desecration can go: how likely it is, and what the Well of Souls can then offer. */
+export interface Reveal {
+  chance: number
+  families: ModFamily[]
+}
+
+/**
+ * How often 1, 2 or 3 of the 3 options are Abyssal-only mods: a community count of 563 rings
+ * (Preserved Collarbone, item level 65+), from exiledesk.com/en/blog/desecration-weights.
+ * ponytail: used for every item, rings are all anyone has counted.
+ */
+const ABYSSAL_OPTIONS = [0.85, 0.14, 0.01]
+const OPTIONS = 3
+
+/**
+ * Desecration: the chance that each family is among the 3 options offered (they add up to 300 %).
+ * The Abyssal-only options come first, all as likely (poe2db and Craft of Exile only have a
+ * placeholder weight for them); regular mods fill the rest by spawn weight. No two options share
+ * a mod group. `echoes`: Omen of Abyssal Echoes, one reroll when the mod isn't offered at first.
+ */
+export function revealChances(reveals: Reveal[], echoes: boolean, report: ModFamily[]): Chances | null {
+  const weightOf = (f: ModFamily) => (f.abyssal ? f.tiers.length : f.tiers.reduce((sum, t) => sum + (t.weight ?? 0), 0))
+  const chance = new Map<string, number>()
+  for (const reveal of reveals) {
+    const drawable = reveal.families
+      .map((f) => ({ key: familyKey(f), abyssal: f.abyssal, groups: f.groups ?? [f.type], weight: weightOf(f) }))
+      .filter((f) => f.weight > 0)
+    const abyssal = drawable.filter((f) => f.abyssal)
+    const regular = drawable.filter((f) => !f.abyssal)
+    const offered = new Map<string, number>()
+    const draw = (left: number, abyssalLeft: number, taken: string[], odds: number): void => {
+      if (left === 0) return
+      const pool = (abyssalLeft > 0 ? abyssal : regular).filter((f) => !f.groups.some((g) => taken.includes(g)))
+      if (pool.length === 0) {
+        if (abyssalLeft > 0) draw(left, 0, taken, odds)
+        return
+      }
+      const total = pool.reduce((sum, f) => sum + f.weight, 0)
+      for (const f of pool) {
+        const p = (odds * f.weight) / total
+        offered.set(f.key, (offered.get(f.key) ?? 0) + p)
+        draw(left - 1, abyssalLeft - 1, [...taken, ...f.groups], p)
+      }
+    }
+    if (abyssal.length) ABYSSAL_OPTIONS.forEach((odds, i) => draw(OPTIONS, i + 1, [], odds))
+    else draw(OPTIONS, 0, [], 1)
+    for (const [key, p] of offered)
+      chance.set(key, (chance.get(key) ?? 0) + reveal.chance * (echoes ? 1 - (1 - p) ** 2 : p))
+  }
+  if (chance.size === 0) return null
+  const result: Chances = { families: new Map(), incomplete: false }
+  for (const f of report) {
+    const known = f.abyssal ? f.tiers : f.tiers.filter((t) => t.weight !== undefined)
+    const partial = known.length < f.tiers.length
+    if (partial) result.incomplete = true
+    result.families.set(
+      familyKey(f),
+      known.length ? { chance: chance.get(familyKey(f)) ?? 0, partial, estimated: f.abyssal } : {},
+    )
   }
   return result
 }

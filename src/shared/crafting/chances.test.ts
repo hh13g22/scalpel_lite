@@ -3,7 +3,7 @@ import modData from '../data/crafting/mod-data.json'
 import rareGloves from './__fixtures__/rare-gloves.txt?raw'
 import { parseItem } from './parser'
 import { possibleMods, type ModData, type ModFamily } from './possible-mods'
-import { chaosChances, familyChances, familyKey, formatChance, tierShares } from './chances'
+import { chaosChances, familyChances, familyKey, formatChance, revealChances, tierShares } from './chances'
 
 const fam = (type: string, kind: 'prefix' | 'suffix', weights: (number | undefined)[]): ModFamily => {
   const tiers = weights.map((weight, i) => ({ tier: i + 1, name: '', level: 1, text: '', weight }))
@@ -105,5 +105,49 @@ describe('chaos orb chances', () => {
 
   it('is null when nothing can be removed', () => {
     expect(chaosChances(slots(3, 3), [], { prefix: [life], suffix: [] })).toBeNull()
+  })
+})
+
+describe('desecration reveals', () => {
+  const abyssal = (type: string, groups = [type]): ModFamily => ({
+    ...fam(type, 'suffix', [undefined]),
+    abyssal: true,
+    groups,
+  })
+  const regular = (type: string, weight: number, groups = [type]) => ({ ...fam(type, 'suffix', [weight]), groups })
+  const of = (families: ModFamily[], echoes = false) => {
+    const c = revealChances([{ chance: 1, families }], echoes, families)!
+    return (type: string) => c.families.get(`suffix:${type}`)!
+  }
+
+  it('offers three different regular mods by weight when the side has no Abyssal-only one', () => {
+    // Worked by hand: of A 1000, B 500, C 250, D 250 the set {A,B,C} comes 337/840 of the time,
+    // {A,B,D} the same, {A,C,D} 13/84 and {B,C,D} 3/70.
+    const chance = of([regular('A', 1000), regular('B', 500), regular('C', 250), regular('D', 250)])
+    expect(chance('A').chance).toBeCloseTo(1 - 3 / 70)
+    expect(chance('B').chance).toBeCloseTo(1 - 13 / 84)
+    expect(chance('C').chance).toBeCloseTo(1 - 337 / 840)
+  })
+
+  it('offers 1.16 Abyssal-only mods on average, equally likely, the rest regular', () => {
+    const lords = ['U', 'V', 'W', 'X', 'Y'].map((t) => abyssal(t))
+    const plain = ['A', 'B', 'C', 'D'].map((t) => regular(t, 500))
+    const chance = of([...lords, ...plain])
+    expect(chance('U').chance).toBeCloseTo((0.85 + 2 * 0.14 + 3 * 0.01) / 5)
+    expect(chance('U').estimated).toBe(true)
+    expect(chance('A').chance).toBeCloseTo((2 * 0.85 + 0.14) / 4)
+    expect(chance('A').estimated).toBeFalsy()
+  })
+
+  it('never offers two mods of the same group', () => {
+    const chance = of([abyssal('U', ['Fire']), regular('A', 1, ['Fire']), regular('B', 1), regular('C', 1)])
+    expect(chance('U').chance).toBeCloseTo(1)
+    expect(chance('A').chance).toBe(0)
+    expect(chance('B').chance).toBeCloseTo(1)
+  })
+
+  it('Omen of Abyssal Echoes gives a second look', () => {
+    const lords = ['U', 'V', 'W', 'X', 'Y'].map((t) => abyssal(t))
+    expect(of(lords, true)('U').chance).toBeCloseTo(1 - (1 - 0.232) ** 2)
   })
 })

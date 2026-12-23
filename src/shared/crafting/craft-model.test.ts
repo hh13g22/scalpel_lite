@@ -5,7 +5,7 @@ import rareHelmet from './__fixtures__/rare-helmet.txt?raw'
 import uniqueBelt from './__fixtures__/unique-belt.txt?raw'
 import divineOrb from './__fixtures__/currency-divine.txt?raw'
 import { buildCraft, type CraftResult, type CraftSelection, chanceLabel } from './craft-model'
-import { AVAILABLE_CURRENCIES, type CurrencyId } from './currency'
+import { AVAILABLE_CURRENCIES, type CurrencyId, type Grade } from './currency'
 import { familyKey } from './chances'
 
 const pick = (...currencies: CurrencyId[]): CraftSelection => ({ currencies, grades: {}, omens: [] })
@@ -250,6 +250,52 @@ describe('desecration on full sides', () => {
     const fractured = rareGloves.replace(/\{ Prefix Modifier/g, '{ Fractured Prefix Modifier')
     expect(desecrate(fractured).struck).toEqual([0, 3])
     expect(desecrate(fractured, [SINISTRAL]).out.error).toMatch(/Fractured/)
+  })
+})
+
+describe('desecration chances', () => {
+  const openSuffix = rareGloves.slice(0, rareGloves.indexOf('{ Suffix Modifier "of the Parched"'))
+  const desecrate = (text: string, grade: Grade = 'preserved', omens: string[] = []) => {
+    const r = ok(buildCraft(text, { currencies: ['desecrate'], grades: { desecrate: grade }, omens }))
+    const all = r.sides.flatMap((s) => s.adds)
+    const sum = (keep: (f: (typeof all)[number]) => boolean) =>
+      all.filter(keep).reduce((n, f) => n + (r.chances?.families.get(`${f.kind}:${f.type}`)?.chance ?? 0), 0)
+    return { r, all, sum }
+  }
+
+  it('three options are offered, 1.16 of them Abyssal-only', () => {
+    const { r, all, sum } = desecrate(openSuffix)
+    expect(sum(() => true)).toBeCloseTo(3)
+    expect(sum((f) => !!f.abyssal)).toBeCloseTo(1.16)
+    expect(chanceLabel(all.find((f) => f.abyssal)!, r.chances)).toMatch(/^≈ [\d.]+ %$/)
+    expect(chanceLabel(all.find((f) => !f.abyssal)!, r.chances)).toMatch(/^[\d.]+ %$/)
+  })
+
+  it('an Ancient bone shifts the regular mods, not the Abyssal-only ones', () => {
+    const chance = (grade: Grade, type: string) => desecrate(openSuffix, grade).r.chances?.families.get(type)?.chance
+    const { all } = desecrate(openSuffix)
+    const key = (f?: (typeof all)[number]) => `${f!.kind}:${f!.type}`
+    const lord = key(all.find((f) => f.abyssal))
+    expect(chance('ancient', lord)).toBeCloseTo(chance('preserved', lord)!)
+    const regular = all.filter((f) => !f.abyssal).map(key)
+    expect(regular.some((k) => Math.abs((chance('ancient', k) ?? 0) - chance('preserved', k)!) > 0.01)).toBe(true)
+    expect(desecrate(openSuffix, 'ancient').sum(() => true)).toBeCloseTo(3)
+  })
+
+  it('on a full item each side counts for the modifiers it can lose', () => {
+    const { all, sum } = desecrate(rareGloves)
+    expect(sum(() => true)).toBeCloseTo(3)
+    // Gloves only have Abyssal-only suffixes: half the removals make room there.
+    expect(all.some((f) => f.abyssal && f.kind === 'prefix')).toBe(false)
+    expect(sum((f) => !!f.abyssal)).toBeCloseTo(1.16 / 2)
+  })
+
+  it('has its own column next to another currency', () => {
+    const r = ok(buildCraft(openSuffix, { currencies: ['exalted', 'desecrate'], grades: {}, omens: [] }))
+    const bones = r.chancesBy!.find((c) => c.id === 'desecrate')!.chances
+    const lord = r.sides.flatMap((s) => s.adds).find((f) => f.abyssal)!
+    expect(chanceLabel(lord, bones)).toMatch(/^≈/)
+    expect(chanceLabel(lord, r.chancesBy!.find((c) => c.id === 'exalted')!.chances)).toBe('–')
   })
 })
 

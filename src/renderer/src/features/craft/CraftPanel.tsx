@@ -37,8 +37,10 @@ function ChanceNotes({ r }: { r: Ok }): JSX.Element | null {
   const all = r.chancesBy ? r.chancesBy.map((c) => c.chances) : [r.chances]
   if (!all.some(Boolean)) return null
   const partial = all.some((c) => c && [...c.families.values()].some((f) => f.partial))
+  const reveals = r.picked.some((p) => p.outcome.reveals)
   const notes = [
-    m.craft_chance_note(),
+    (!reveals || r.chancesBy) && m.craft_chance_note(),
+    reveals && m.craft_chance_reveal(),
     r.splitChances && m.craft_chance_split(),
     r.weightsEstimated && m.craft_chance_estimated(),
     all.some((c) => c?.incomplete) && m.craft_chance_incomplete(),

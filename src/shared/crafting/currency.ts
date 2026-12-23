@@ -1,5 +1,6 @@
 // Ported from LazyPoe2 (GPL-3.0, github.com/andyanthoine/LazyPoe2).
 import { modData } from './mod-data'
+import type { Reveal } from './chances'
 import { canBeRare, isDesecrated, maxAffixes, type ParsedItem } from './parser'
 import type {
   AffixKind,
@@ -447,6 +448,8 @@ export interface CurrencyOutcome {
   options?: CraftOption[]
   /** Abyssal bone to use on this item (desecration). */
   bone?: { name: string; icon: string }
+  /** Desecration: each way it can go, with what can be offered then. */
+  reveals?: Reveal[]
   /** Reforging: indexes (in item.mods) of the modifiers this material can mark. */
   markable?: number[]
   /** Reforging: the material(s) to use on this item. */
@@ -772,6 +775,7 @@ export function applyCurrency(
           prefixes: prefix ? pool.prefixes : null,
           suffixes: prefix ? null : pool.suffixes,
           minLevel: 0,
+          reveals: [{ chance: 1, families: prefix ? pool.prefixes : pool.suffixes }],
           note: prefix
             ? 'Your Unrevealed prefix becomes one of these at the Well of Souls (you pick from the options).'
             : 'Your Unrevealed suffix becomes one of these at the Well of Souls (you pick from the options).',
@@ -818,10 +822,22 @@ export function applyCurrency(
       const suffixes = poolFor('suffix')
       if (!prefixes?.length && !suffixes?.length) return fail('No desecrated modifier fits these options.')
       const name = `${gradeDef(currency, grade)?.label ?? ''} ${bone.kind}`.trim()
+      const listed = [prefixes, suffixes].filter((f): f is ModFamily[] => !!f?.length)
+      const keyOf = (i: number) => (item.mods[i].kind === 'prefix' ? 'prefixes' : 'suffixes')
+      const reveals: Reveal[] = replaces
+        ? gone.map((i) => ({
+            chance: 1 / gone.length,
+            families: keep((ctx.desecratedWithout?.([i]) ?? pool)[keyOf(i)]),
+          }))
+        : // Either side with room is as likely; Putrefaction fills both.
+          listed.map((families) => ({ chance: everything ? 1 : 1 / listed.length, families }))
       const notes = [
-        'Revealed at the Well of Souls: you pick from the options (Abyssal ones marked ◆).',
-        omen('Abyssal Echoes') ? 'Omen of Abyssal Echoes: you can reroll the options once.' : '',
-        lord ? `Guaranteed ${lord} modifier (weapons and jewellery).` : '',
+        'Revealed at the Well of Souls: you pick one of 3 options (Abyssal-only ones marked ≈).',
+        omen('Abyssal Echoes') ? 'Omen of Abyssal Echoes: you can reroll the options once, the chances count it.' : '',
+        lord
+          ? `At least one option is a ${lord} modifier; regular modifiers, not listed here, can fill the others.`
+          : '',
+        everything ? 'The chances are for the first modifier you reveal on each side.' : '',
       ].filter(Boolean)
       const full = target ? `Your ${target}es are full` : 'Item is full'
       const removal = everything
@@ -843,6 +859,7 @@ export function applyCurrency(
         minLevel,
         note: notes.join(' '),
         bone: { name, icon: iconByName(name) },
+        reveals,
         destructive: everything || replaces,
         ...removal,
       }

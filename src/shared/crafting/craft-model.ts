@@ -3,7 +3,15 @@
 // the picked currencies, grades and omens, what each side can get and the chance of each mod.
 // Prices, gear score, gear compare and the debug recorder are left out.
 
-import { type Chances, chaosChances, familyChances, familyKey, formatChance, mergeChances } from './chances'
+import {
+  type Chances,
+  chaosChances,
+  familyChances,
+  familyKey,
+  formatChance,
+  mergeChances,
+  revealChances,
+} from './chances'
 import {
   AVAILABLE_CURRENCIES,
   applyCurrency,
@@ -290,6 +298,12 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
       suffix: outcome.suffixes ?? [],
     })
 
+  const revealsOf = (o: CurrencyOutcome) =>
+    revealChances(o.reveals ?? [], sel.omens.includes('Omen of Abyssal Echoes'), [
+      ...(o.prefixes ?? []),
+      ...(o.suffixes ?? []),
+    ])
+
   const splitChances =
     !adding.length &&
     item.rarity === 'Rare' &&
@@ -297,9 +311,10 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     listed.some((s) => s.slot.used < s.slot.max)
 
   let chances: Chances | null = null
-  if (adding.length <= 1 && !adding.some((p) => p.currency.id === 'desecrate')) {
+  if (adding.length <= 1) {
     const one = adding[0]
     if (one?.currency.id === 'chaos') chances = chaosOf(one.outcome)
+    else if (one?.currency.id === 'desecrate') chances = revealsOf(one.outcome)
     else if (!one && item.rarity === 'Rare') {
       const free = listed.filter((s) => s.slot.used < s.slot.max).flatMap((s) => s.adds)
       const full = listed.filter((s) => s.slot.used >= s.slot.max).map((s) => s.kind)
@@ -325,7 +340,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     adding.length < 2
       ? null
       : adding.map(({ currency: { id }, outcome }) => {
-          if (id === 'desecrate') return { id, chances: null }
+          if (id === 'desecrate') return { id, chances: revealsOf(outcome) }
           if (id === 'chaos') {
             // Every listed family: the other currency may list one a Chaos Orb can bring back too.
             const adds = (kind: AffixKind) => listed.filter((s) => s.kind === kind).flatMap((s) => s.adds)
@@ -363,11 +378,11 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   }
 }
 
-/** "12 %", "≥ 3.4 %" (some tiers have no known weight), "?" (no known weight), or "–" (can't add it). */
+/** "12 %", "≥ 3.4 %" (some tiers have no known weight), "≈ 3.4 %" (estimated), "?" (no known weight), or "–" (can't add it). */
 export function chanceLabel(family: Pick<ModFamily, 'kind' | 'type'>, chances: Chances | null | undefined): string {
   const c = chances?.families.get(familyKey(family))
   if (chances && !c) return '–'
-  return c?.chance === undefined ? '?' : (c.partial ? '≥ ' : '') + formatChance(c.chance)
+  return c?.chance === undefined ? '?' : (c.partial ? '≥ ' : c.estimated ? '≈ ' : '') + formatChance(c.chance)
 }
 
 /** "T3" or "T1–T5", best tier first. */

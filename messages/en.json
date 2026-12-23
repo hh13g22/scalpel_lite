@@ -1067,6 +1067,7 @@
   "craft_unmark": "Click to stop reforging this modifier",
   "craft_fracture_chance": "May be fractured: {chance}",
   "craft_chance_note": "Chance of each mod when one modifier is added, from poe2db spawn weights.",
+  "craft_chance_reveal": "Bones: chance that each mod is one of the 3 options you get to pick from. ≈ = Abyssal-only mods: nobody knows their real weights, so each is counted as equally likely. How many you're offered is from 563 counted reveals on level 65+ rings.",
   "craft_chance_split": "Side with room: chance with an Exalted Orb. Full side: chance with a Chaos Orb (it removes a mod first).",
   "craft_chance_estimated": "poe2db has no weights for this item class: estimated from the same mods on other items.",
   "craft_chance_incomplete": "? = no known weight. The other chances are a little too high.",
