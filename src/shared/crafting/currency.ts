@@ -419,6 +419,8 @@ export interface CurrencyContext {
   fresh?: PossibleMods
   /** Desecration: desecrated mods that can roll on the item. */
   desecrated?: PossibleMods
+  /** Desecration: the same once these modifiers (indexes in item.mods) are gone. */
+  desecratedWithout?: (gone: number[]) => PossibleMods | undefined
   /** Reforging: the modifier to mark, and what can roll once it's gone (its own family included). */
   mark?: ReforgeMark
   /** Essences: every essence, and the item's class. */
@@ -649,12 +651,36 @@ export function applyCurrency(
       const lord = Object.entries(LORD_OMENS).find(([name]) => ctx.omens?.includes(name))?.[1]
       if (lord && bone.kind !== 'Jawbone' && bone.kind !== 'Collarbone')
         return fail(`The ${lord} omen only works on weapons and jewellery.`)
-      const prefixOnly = omen('Sinistral Necromancy')
-      const suffixOnly = omen('Dextral Necromancy')
-      const full = affixes.length >= rareMax * 2
+      const target = omen('Sinistral Necromancy') ? 'prefix' : omen('Dextral Necromancy') ? 'suffix' : undefined
+      const targets: AffixKind[] = target ? [target] : ['prefix', 'suffix']
+      const open = targets.filter((k) => used(k) < rareMax)
+      const everything = omen('Putrefaction')
+      // No room where the bone goes (an omen can aim it at a full side while the other has room):
+      // it replaces a random modifier there, and the new one takes the same side.
+      const replaces = !everything && open.length === 0
+      const gone = everything
+        ? removableAffixes()
+        : replaces
+          ? removableAffixes((m) => targets.some((k) => k === m.kind))
+          : []
+      if (replaces && gone.length === 0) return fail(`No ${target ?? 'modifier'} to replace: they are all Fractured.`)
       const keep = (list: ModFamily[]) => filterByLevel(list, minLevel).filter((f) => !lord || f.lord === lord)
-      const prefixes = !suffixOnly && (used('prefix') < rareMax || full) ? keep(pool.prefixes) : null
-      const suffixes = !prefixOnly && (used('suffix') < rareMax || full) ? keep(pool.suffixes) : null
+      const poolFor = (kind: AffixKind): ModFamily[] | null => {
+        const key = kind === 'prefix' ? 'prefixes' : 'suffixes'
+        if (everything) {
+          if (target && target !== kind) return null
+          return keep((ctx.desecratedWithout?.(gone) ?? pool)[key])
+        }
+        if (!replaces) return open.includes(kind) ? keep(pool[key]) : null
+        // The removed modifier's family can roll again: list what each possible removal allows.
+        const own = gone.filter((i) => item.mods[i].kind === kind)
+        if (!own.length) return null
+        const families = own.flatMap((i) => (ctx.desecratedWithout?.([i]) ?? pool)[key])
+        const byType = new Map(families.map((f) => [f.type, f]))
+        return keep([...byType.values()].sort((x, y) => x.tiers[0].text.localeCompare(y.tiers[0].text)))
+      }
+      const prefixes = poolFor('prefix')
+      const suffixes = poolFor('suffix')
       if (!prefixes?.length && !suffixes?.length) return fail('No desecrated modifier fits these options.')
       const name = `${gradeDef(currency, grade)?.label ?? ''} ${bone.kind}`.trim()
       const notes = [
@@ -662,21 +688,19 @@ export function applyCurrency(
         omen('Abyssal Echoes') ? 'Omen of Abyssal Echoes: you can reroll the options once.' : '',
         lord ? `Guaranteed ${lord} modifier (weapons and jewellery).` : '',
       ].filter(Boolean)
-      const removal = omen('Putrefaction')
+      const full = target ? `Your ${target}es are full` : 'Item is full'
+      const removal = everything
         ? {
-            removable: removableAffixes(),
+            removable: gone,
             removal:
               'Omen of Putrefaction: replaces every modifier with up to 6 Unrevealed ones and corrupts the item.',
           }
-        : full
-          ? (() => {
-              const mods = removableAffixes()
-              return {
-                removable: mods,
-                removeChance: 1 / mods.length,
-                removal: `Item is full: first removes one of your ${mods.length} modifiers at random (${chance(mods.length)} each).`,
-              }
-            })()
+        : replaces
+          ? {
+              removable: gone,
+              removeChance: 1 / gone.length,
+              removal: `${full}: replaces one of your ${gone.length} ${target ? `${target}es` : 'modifiers'} at random (${chance(gone.length)} each)${target ? '' : ', on the same side'}.`,
+            }
           : {}
       return {
         prefixes,
@@ -684,7 +708,7 @@ export function applyCurrency(
         minLevel,
         note: notes.join(' '),
         bone: { name, icon: iconByName(name) },
-        destructive: full || omen('Putrefaction'),
+        destructive: everything || replaces,
         ...removal,
       }
     }

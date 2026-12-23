@@ -164,6 +164,7 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
   const baseContext: CurrencyContext = {
     corruptions: corruptionFamilies(possible.baseName, data),
     desecrated: desecratedMods(item, data),
+    desecratedWithout: (gone) => desecratedMods({ ...item, mods: item.mods.filter((_, i) => !gone.includes(i)) }, data),
     mark:
       unmarked && afterMark
         ? { index: sel.mark!, possible: afterMark, bloodforged: bloodforgedMods(unmarked, data) }

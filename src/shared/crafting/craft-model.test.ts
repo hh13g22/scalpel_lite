@@ -196,3 +196,59 @@ describe('buildCraft: reforging', () => {
     expect(r.picked[0].grade).toBe('greater')
   })
 })
+
+describe('desecration on full sides', () => {
+  const SINISTRAL = 'Omen of Sinistral Necromancy'
+  const DEXTRAL = 'Omen of Dextral Necromancy'
+  /** The gloves have 3 prefixes and 3 suffixes; this drops their last suffix. */
+  const openSuffix = rareGloves.slice(0, rareGloves.indexOf('{ Suffix Modifier "of the Parched"'))
+  const desecrate = (text: string, omens: string[] = []) => {
+    const r = buildCraft(text, { currencies: ['desecrate'], grades: {}, omens })
+    if (!r.ok) throw new Error(r.reason)
+    const struck = r.sides.map((s) => s.mods.filter((m) => m.removedBy).length)
+    return { r, out: r.picked[0].outcome, struck }
+  }
+
+  it('an omen aimed at the full side replaces one of its modifiers, even with room on the other side', () => {
+    const { r, out, struck } = desecrate(openSuffix, [SINISTRAL])
+    expect(r.sides.map((s) => s.slot.used)).toEqual([3, 2])
+    expect(out.error).toBeUndefined()
+    expect(out.suffixes).toBeNull()
+    expect(struck).toEqual([3, 0])
+    expect(out.removeChance).toBeCloseTo(1 / 3)
+    expect(out.removal).toMatch(/prefixes are full/)
+  })
+
+  it('without an omen it uses the open side and removes nothing', () => {
+    const { out, struck } = desecrate(openSuffix)
+    expect(out.prefixes).toBeNull()
+    expect(out.suffixes!.length).toBeGreaterThan(0)
+    expect(struck).toEqual([0, 0])
+    expect(out.destructive).toBe(false)
+  })
+
+  it('a full item can lose any modifier, or only one of the omen side', () => {
+    expect(desecrate(rareGloves).struck).toEqual([3, 3])
+    expect(desecrate(rareGloves).out.removeChance).toBeCloseTo(1 / 6)
+    expect(desecrate(rareGloves, [DEXTRAL]).struck).toEqual([0, 3])
+    expect(desecrate(rareGloves, [DEXTRAL]).out.removeChance).toBeCloseTo(1 / 3)
+  })
+
+  it("lists the removed modifier's own family: it can come back", () => {
+    const texts = desecrate(rareGloves).out.suffixes!.map((f) => f.tiers[0].text)
+    expect(texts.some((t) => /Fire Resistance/.test(t))).toBe(true)
+    expect(texts.some((t) => /Rarity of Items/.test(t))).toBe(true)
+  })
+
+  it('Omen of Putrefaction replaces every modifier, even with a side omen or a free slot', () => {
+    expect(desecrate(openSuffix, ['Omen of Putrefaction']).struck).toEqual([3, 2])
+    expect(desecrate(openSuffix, ['Omen of Putrefaction']).out.prefixes!.length).toBeGreaterThan(0)
+    expect(desecrate(openSuffix, ['Omen of Putrefaction', SINISTRAL]).struck).toEqual([3, 2])
+  })
+
+  it('never replaces Fractured modifiers', () => {
+    const fractured = rareGloves.replace(/\{ Prefix Modifier/g, '{ Fractured Prefix Modifier')
+    expect(desecrate(fractured).struck).toEqual([0, 3])
+    expect(desecrate(fractured, [SINISTRAL]).out.error).toMatch(/Fractured/)
+  })
+})
