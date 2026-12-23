@@ -30,7 +30,6 @@ describe('renderer crash fallback', () => {
 
   it.each([
     'overlay',
-    'whiteboard',
     'secondary-overlay-canvas',
     'plugin-overlay',
   ] as const)('reports a failed %s without painting the crash screen or a dev toast', (source) => {

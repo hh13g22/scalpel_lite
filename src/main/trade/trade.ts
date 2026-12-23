@@ -1302,6 +1302,9 @@ function rememberActionTokens(
  *  one minted for another account. The hidden trade page loads fresh tokens, so
  *  these fall back to it instead of failing on every click. */
 const STALE_TOKEN_ERROR_CODES = new Set([2, 6, 8])
+/** The code 2 answer that says nothing about the token: the user isn't in the game, or is in another league.
+ *  The trade page would be refused the same way. */
+const NOT_ONLINE = /must be online/i
 
 /** Travel to Hideout or Direct Whisper for a fetched listing, the request the trade
  *  site's button makes. Null when this listing has no token (fetched while logged
@@ -1348,13 +1351,14 @@ export async function sendListingAction(listingId: string): Promise<TradeActionR
     listingContinueTokens.set(listingId, r.continue)
     return { status: 'in-demand' }
   }
-  if (typeof r?.error?.code === 'number' && STALE_TOKEN_ERROR_CODES.has(r.error.code)) {
+  const reason = typeof r?.error?.message === 'string' ? r.error.message.replace(/^Invalid query; /, '') : ''
+  if (typeof r?.error?.code === 'number' && STALE_TOKEN_ERROR_CODES.has(r.error.code) && !NOT_ONLINE.test(reason)) {
     recordMainBreadcrumb(`trade action token rejected (code ${r.error.code}); falling back to the trade page`)
     forgetListingAction(listingId)
     return null
   }
   listingContinueTokens.delete(listingId)
-  return { status: 'failed', message: r?.error?.message || 'The trade site turned the request down' }
+  return { status: 'failed', message: reason || 'The trade site turned the request down' }
 }
 
 /** Test hook: forget every remembered listing token. */

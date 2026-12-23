@@ -4168,6 +4168,27 @@ describe('sendListingAction (Travel to Hideout / Direct Whisper)', () => {
     expect(whisperPosts()).toHaveLength(1)
   })
 
+  // The same code as a stale token, but the token is fine: the hidden trade page would be refused too.
+  it("passes on that the seller's league needs you online, and keeps the token for the next click", async () => {
+    await fetchListings(listing('h8', { fee: 5, hideout_token: 'token-h8' }))
+    mockWhisperBodies = [
+      '{"error":{"code":2,"message":"Invalid query; You must be online in the same league as the seller in order to secure and purchase the item"}}',
+      '{"success":true}',
+    ]
+    expect(await sendListingAction('h8')).toEqual({
+      status: 'failed',
+      message: 'You must be online in the same league as the seller in order to secure and purchase the item',
+    })
+    _resetRateLimitsForTests()
+    expect(await sendListingAction('h8')).toEqual({ status: 'success' })
+  })
+
+  it('still hands any other invalid query to the fallback', async () => {
+    await fetchListings(listing('h9', { fee: 5, hideout_token: 'token-h9' }))
+    mockWhisperBodies = ['{"error":{"code":2,"message":"Invalid query"}}']
+    expect(await sendListingAction('h9')).toBeNull()
+  })
+
   it('drops a continue token when a refetch brings a new action token', async () => {
     await fetchListings(listing('h6', { fee: 5, hideout_token: 'token-old' }))
     mockWhisperBodies = ['{"continue":"continue-old"}']
