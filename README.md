@@ -4,6 +4,13 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 
 > **This is a personal fork** of [scalpelpoe/scalpel](https://github.com/scalpelpoe/scalpel). It is trimmed to **Path of Exile 2 only** and adds a **crafting view** ported from [LazyPoe2](https://github.com/andyanthoine/LazyPoe2). See [How this fork differs](#how-this-fork-differs) below. It is not an official Scalpel build: report problems with it here, not to the Scalpel author.
 
+## Download
+
+**[Download Scalpel-Setup.exe](https://github.com/hh13g22/scalpel_lite/releases/latest)** from this fork's latest release and run it. Nothing else has to be installed: see [Requirements](#requirements).
+
+- The installer isn't signed, so Windows may say "unknown publisher". Each release lists the file's SHA-256 so you can check your download.
+- It takes the place of the official Scalpel if you have it, and uses the same settings.
+
 ## How this fork differs
 
 ### Added
@@ -52,7 +59,7 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 ## Requirements
 
-**To run it**
+**To run it** (no other software needed: everything the app uses is in the installer)
 
 - **Windows 10 or 11**, 64-bit. The official app also supports Linux, but this fork has only been tested on Windows.
 - **Path of Exile 2**: this fork does not support PoE1.
@@ -60,11 +67,12 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 - For the craft view, copy items with the **advanced copy (Ctrl+Alt+C)**.
 - **Only one Scalpel at a time:** this fork uses the same app id as the official Scalpel. Close the official app before starting this one: they share the single-instance lock and the settings folder.
 
-**To build it** (there are no pre-built releases of this fork)
+**To build it yourself** (not needed if you use the [installer](#download))
 
-- **Node.js 22.12 or newer** (22.x). The test runner needs at least 22.12.
-- **Git**: one native dependency, `electron-overlay-window`, is installed from a Git repository.
-- **Python 3** and **Visual Studio 2022 or newer with the "Desktop development with C++" workload**, to compile the native add-ons.
+- **This fork's source**: `git clone https://github.com/hh13g22/scalpel_lite.git`, or the [ZIP](https://github.com/hh13g22/scalpel_lite/archive/refs/heads/main.zip).
+- **[Node.js](https://nodejs.org/en/download) 22.12 or newer** (22.x). The test runner needs at least 22.12.
+- **[Git](https://git-scm.com/download/win)**: one native dependency, `electron-overlay-window`, is installed from a Git repository.
+- **[Python 3](https://www.python.org/downloads/windows/)** and **[Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022 or newer (the free Community edition is enough) with the "Desktop development with C++" workload**, to compile the native add-ons.
 
 ## Official Releases
 
@@ -133,7 +141,7 @@ npm run dev
 Other useful commands:
 
 - `npm test` runs the tests.
-- `npm run build` makes a production build.
+- `npm run build` makes a production build; `npx electron-builder --win --x64 --publish never` then makes the installer in `dist`.
 - `node scripts/sync-craft-data.mjs` refreshes the crafting data from a LazyPoe2 checkout next to this one after a PoE2 patch; add `--remote` to fetch it from LazyPoe2's GitHub instead.
 - `node scripts/sync-alloys.mjs` refreshes the Expedition alloys (from poe2db and the RePoE export).
 
