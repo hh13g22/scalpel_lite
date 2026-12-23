@@ -17,6 +17,7 @@ import { FilterPanel } from '../features/filter/FilterPanel'
 import { SettingsPanel } from '../features/settings/SettingsPanel'
 import { RegexTool } from '../features/regex'
 import { ExtraFeaturesPanel } from '../components/extra-features/ExtraFeaturesPanel'
+import { refreshSavedGrades } from '../components/extra-features/MapGrades'
 import { PriceCheck } from '../features/price-check'
 import { PriceCheckSkeleton } from '../features/price-check/PriceCheckSkeleton'
 import { CraftPanel } from '../features/craft/CraftPanel'
@@ -67,6 +68,10 @@ export default function App(): JSX.Element {
   // the user leaves settings so a later gear-icon open doesn't inherit a
   // stale request from a previous cheat-sheet-driven open.
   const [settingsTabRequest, setSettingsTabRequest] = useState<{ tab: string; n: number } | null>(null)
+  useEffect(() => {
+    refreshSavedGrades().catch((e) => console.warn('[map-grades] refresh failed', e))
+  }, [])
+
   useEffect(() => {
     if (view !== 'setup') setSettingsTabRequest(null)
   }, [view])

@@ -29,34 +29,80 @@ interface Props {
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
 }
 
+const THRESHOLDS_KEY = 'scalpel:map-grades-3'
+/** Thresholds from before Item Rarity decided the grade, and their defaults then. The page stored the
+ *  defaults as soon as it was opened, so only values that differ from them were the user's choice. */
+const OLD_THRESHOLDS_KEY = 'scalpel:map-grades-2'
+const OLD_DEFAULTS: GradeThresholds = {
+  s: { rarity: 40, monsterRarity: 0, packSize: 0 },
+  a: { rarity: 25, monsterRarity: 40, packSize: 25 },
+  b: { rarity: 10, monsterRarity: 20, packSize: 12 },
+}
+/** The search text last saved per grade id: tells an untouched saved search from one the user edited. */
+const SAVED_KEY = 'scalpel:map-grades-saved'
+
+const readJSON = <T,>(key: string, fallback: T): T => {
+  const raw = localStorage.getItem(key)
+  return raw ? (JSON.parse(raw) as T) : fallback
+}
+
+function storedThresholds(): GradeThresholds {
+  const old = readJSON<GradeThresholds>(OLD_THRESHOLDS_KEY, OLD_DEFAULTS)
+  const row = (k: 's' | 'a' | 'b'): Reward => {
+    const kept = Object.entries(old[k]).filter(([line, v]) => v !== OLD_DEFAULTS[k][line as keyof Reward])
+    return { ...DEFAULT_THRESHOLDS[k], ...Object.fromEntries(kept) }
+  }
+  return readJSON(THRESHOLDS_KEY, { s: row('s'), a: row('a'), b: row('b') })
+}
+
+async function saveSearches(searches: Record<Grade, string>, grades = GRADES): Promise<void> {
+  const saved = readJSON<Record<string, string>>(SAVED_KEY, {})
+  for (const g of grades) {
+    const regex = searches[g.grade]
+    const preset: RegexPreset = {
+      id: g.id,
+      name: g.name,
+      color: g.color,
+      generator: 'custom',
+      customRegex: regex,
+      regex,
+      avoid: [],
+      want: [],
+      wantMode: 'any',
+      qualifiers: {},
+      nightmare: false,
+    }
+    await window.api.saveRegexPreset(preset)
+    saved[g.id] = regex
+  }
+  localStorage.setItem(SAVED_KEY, JSON.stringify(saved))
+}
+
+/** Run at startup: the wheel types a saved copy of each search, so a new version's grading would
+ *  otherwise wait for the user to press Save again. Searches edited or deleted by hand are left alone. */
+export async function refreshSavedGrades(): Promise<void> {
+  const presets = await window.api.getRegexPresets()
+  const thresholds = storedThresholds()
+  const saved = readJSON<Record<string, string>>(SAVED_KEY, {})
+  for (const g of GRADES) {
+    const preset = presets.find((p) => p.id === g.id)
+    // No record: saved by a version that didn't keep one.
+    if (!preset || (saved[g.id] !== undefined && saved[g.id] !== preset.regex)) continue
+    const searches = gradeSearches(thresholds, /[\u4e00-\u9fff]/.test(preset.regex ?? '') ? 'zh' : 'en')
+    if (preset.regex !== searches[g.grade]) await saveSearches(searches, [g])
+  }
+}
+
 /** Saves a stash search per map grade (S, A+, B+, Trash) and can put them on the radial menu. */
 export function MapGrades({ radialMenu, update }: Props): JSX.Element {
-  // A new key: the old one held Item Rarity alone, from before reward lines counted.
-  const [t, setT] = usePersistedJSON<GradeThresholds>('scalpel:map-grades-2', DEFAULT_THRESHOLDS)
+  const [t, setT] = usePersistedJSON<GradeThresholds>(THRESHOLDS_KEY, storedThresholds())
   const [saved, setSaved] = useState(false)
   const [unfit, setUnfit] = useState<string[]>([])
   // Chinese menus mean the Chinese game client, whose stash search needs Chinese text.
   const lang = useCurrentLocale() === 'zh' ? 'zh' : 'en'
 
   const save = async (): Promise<void> => {
-    const searches = gradeSearches(t, lang)
-    for (const g of GRADES) {
-      const regex = searches[g.grade]
-      const preset: RegexPreset = {
-        id: g.id,
-        name: g.name,
-        color: g.color,
-        generator: 'custom',
-        customRegex: regex,
-        regex,
-        avoid: [],
-        want: [],
-        wantMode: 'any',
-        qualifiers: {},
-        nightmare: false,
-      }
-      await window.api.saveRegexPreset(preset)
-    }
+    await saveSearches(gradeSearches(t, lang))
     setSaved(true)
   }
 
@@ -125,11 +171,6 @@ export function MapGrades({ radialMenu, update }: Props): JSX.Element {
           </Fragment>
         ))}
       </div>
-      <label className="flex items-center gap-1.5 text-[11px]">
-        <span>{m.extras_map_grades_trash()}</span>
-        {num(m.extras_map_grades_trash(), t.trash, (v) => setT({ ...t, trash: v }))}
-        <span className="text-text-dim">%</span>
-      </label>
       <span className="text-[11px] text-text-dim">{m.extras_map_grades_c()}</span>
       <div className="flex gap-2">
         <button onClick={() => void save()} className="text-[11px] text-accent self-start px-3 py-1.5">

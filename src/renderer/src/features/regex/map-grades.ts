@@ -2,8 +2,8 @@ import { WAYSTONE_MODS, type WaystoneMod } from '@shared/data/regex/waystone-mod
 import { generateNumberRegex } from './waystone-number-regex'
 
 /** How much a waystone mod threatens the player. My call from player reports, not GGG data:
- *  deadly = one-shots or bricks most builds, dangerous = hurts, annoying = slows, free = nothing.
- *  Only deadly changes a grade: every mod also adds reward, so the grades weigh reward instead.
+ *  deadly = one-shots or bricks many builds, dangerous = hurts, annoying = slows, free = nothing.
+ *  Only deadly matters to the grades, and only on a map too poor for a B: that map is Trash.
  *  ponytail: hand-kept by poe2.re mod id; a new mod fails the "rates every mod" test. */
 export type Danger = 'deadly' | 'dangerous' | 'annoying' | 'free'
 
@@ -119,40 +119,38 @@ export interface GradeThresholds {
   s: Reward
   a: Reward
   b: Reward
-  /** A map with a deadly mod is Trash unless its Item Rarity reaches this. */
-  trash: number
 }
 
 export const DEFAULT_THRESHOLDS: GradeThresholds = {
   s: { rarity: 40, monsterRarity: 0, packSize: 0 },
-  a: { rarity: 25, monsterRarity: 40, packSize: 25 },
-  b: { rarity: 10, monsterRarity: 20, packSize: 12 },
-  trash: 30,
+  a: { rarity: 25, monsterRarity: 0, packSize: 0 },
+  b: { rarity: 15, monsterRarity: 20, packSize: 12 },
 }
 
 export type Grade = 'S' | 'A' | 'B' | 'trash'
 
 const atLeast = (n: number): string => generateNumberRegex(String(n), false, true)
 
-/** Grades weigh reward against risk: S, A and B each need enough reward and no deadly mod
- *  (dangerous ones are the price of the reward). Trash is a deadly mod without the Item Rarity to
- *  pay for it. Anything else is C: worth running for a node, and simply what the Trash search
- *  leaves dark. */
+/** Item Rarity decides the grade: no mod keeps a rich map out of S, A or B (the user runs +31% to
+ *  +53% maps with penetration or less recovery, and wants them graded by their rarity). Below B,
+ *  a deadly mod makes the map Trash; without one it is C, which has no search of its own.
+ *  The game matches each term against one line at a time, so "this mod is fine from 40% rarity"
+ *  can't be written: a mod is either ignored by a grade or bars every map that has it. */
 export function gradeSearches(t: GradeThresholds, lang: SearchLang = 'en'): Record<Grade, string> {
   const deadly = [...WAYSTONE_MODS.filter((m) => WAYSTONE_DANGER[m.id] === 'deadly'), ...DEADLY_EXTRA]
     .map((m) => (lang === 'zh' ? WAYSTONE_ZH[m.id] : m.regex))
     .join('|')
   const line = LINES[lang]
-  const grade = (r: Reward): string => {
-    const reward = (Object.keys(line) as (keyof Reward)[])
+  // Every line turned off: any waystone will do.
+  const reward = (r: Reward): string =>
+    (Object.keys(line) as (keyof Reward)[])
       .filter((k) => r[k] > 0)
       .map((k) => `${line[k]}.*${atLeast(r[k])}%`)
-    return [`"!${deadly}"`, reward.length ? `"${reward.join('|')}"` : ''].filter(Boolean).join(' ')
-  }
+      .join('|') || (lang === 'zh' ? '引路石' : 'waystone')
   return {
-    S: grade(t.s),
-    A: grade(t.a),
-    B: grade(t.b),
-    trash: `"${deadly}" "!${line.rarity}.*${atLeast(t.trash)}%"`,
+    S: `"${reward(t.s)}"`,
+    A: `"${reward(t.a)}"`,
+    B: `"${reward(t.b)}"`,
+    trash: `"${deadly}" "!${reward(t.b)}"`,
   }
 }
