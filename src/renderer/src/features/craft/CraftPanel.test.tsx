@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { PoeItem } from '@shared/types'
 import rareCrossbow from '@shared/crafting/__fixtures__/rare-crossbow.txt?raw'
 import divineOrb from '@shared/crafting/__fixtures__/currency-divine.txt?raw'
+import rareGloves from '@shared/crafting/__fixtures__/rare-gloves.txt?raw'
 import rareHelmet from '@shared/crafting/__fixtures__/rare-helmet.txt?raw'
 import uniqueBelt from '@shared/crafting/__fixtures__/unique-belt.txt?raw'
 import { CraftPanel } from './CraftPanel'
@@ -40,6 +41,18 @@ describe('CraftPanel', () => {
     unmount()
     render(<CraftPanel item={asItem(rareCrossbow)} />)
     expect(screen.getByRole('button', { name: /Chaos/, pressed: true })).toBeTruthy()
+  })
+
+  it("leaves out a kept pick that can't work on a full item when the other pick can", () => {
+    localStorage.setItem('craft:selection', JSON.stringify({ currencies: ['exalted', 'desecrate'], grades: {} }))
+    const { unmount } = render(<CraftPanel item={asItem(rareGloves)} />)
+    const tips = screen.getByTestId('craft-tips').textContent
+    expect(tips).toMatch(/Item is full: replaces one of your 6 modifiers/)
+    expect(tips).not.toMatch(/No free affix/)
+    unmount()
+    // Both are back for an item that has room.
+    render(<CraftPanel item={asItem(rareCrossbow)} />)
+    expect(screen.getByRole('button', { name: /Exalted/, pressed: true })).toBeTruthy()
   })
 
   it('asks for the advanced copy when affix headers are missing', () => {

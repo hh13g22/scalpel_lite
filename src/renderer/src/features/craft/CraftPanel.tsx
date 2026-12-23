@@ -79,10 +79,14 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
   const result = useMemo((): CraftResult | null => {
     if (!text) return null
     const first = buildCraft(text, { ...stored, omens, mark })
-    // None of the user's picks works on this item: show the first basic orb that does
-    // (Exalted first), without changing what's stored for the next item.
-    if (!first.ok || !stored.currencies.length || stored.currencies.some((id) => !first.currencyErrors[id]))
-      return first
+    if (!first.ok || !stored.currencies.length) return first
+    // Picks are kept between items. Leave out the ones this item can't take (an Exalted Orb on a
+    // full item), or their error reads as if it were about the other pick.
+    const working = stored.currencies.filter((id) => !first.currencyErrors[id])
+    if (working.length === stored.currencies.length) return first
+    if (working.length) return buildCraft(text, { ...stored, currencies: working, omens, mark })
+    // None works: show the first basic orb that does (Exalted first), without changing what's
+    // stored for the next item.
     const usable = BASIC_CURRENCIES.filter((id) => !first.currencyErrors[id])
     const fallback = usable.includes('exalted') ? 'exalted' : usable[0]
     return fallback ? buildCraft(text, { ...stored, currencies: [fallback], omens, mark }) : first
