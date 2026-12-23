@@ -55,6 +55,18 @@ describe('CraftPanel', () => {
     expect(screen.getByRole('button', { name: /Exalted/, pressed: true })).toBeTruthy()
   })
 
+  it('lists alloys and fluxes with what each does, and shared omens once', () => {
+    localStorage.setItem('craft:selection', JSON.stringify({ currencies: ['essence', 'alloy'], grades: {} }))
+    const { unmount } = render(<CraftPanel item={asItem(rareGloves)} />)
+    expect(screen.getByTestId('options-essence')).toBeTruthy()
+    expect(screen.getByTestId('options-alloy').textContent).toMatch(/Prismatic.*Penetrates.*removes 1 of 3 prefix/)
+    expect(screen.getAllByRole('button', { name: /Sinistral Crystallisation/ })).toHaveLength(1)
+    unmount()
+    localStorage.setItem('craft:selection', JSON.stringify({ currencies: ['flux'], grades: {} }))
+    render(<CraftPanel item={asItem(rareGloves)} />)
+    expect(screen.getByTestId('options-flux').textContent).toMatch(/Void.*Chaos Resistance.*Replaces your Fire/)
+  })
+
   it('asks for the advanced copy when affix headers are missing', () => {
     const simple = rareCrossbow
       .split(/\r?\n/)

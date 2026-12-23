@@ -33,6 +33,14 @@ export interface EssenceTarget {
   /** null for special mods (passive skill, Mark of the Abyssal Lord…). */
   kind: AffixKind | null
   type: string | null
+  /** Alloys: an item can't have two modifiers of the same group. */
+  groups?: string[]
+}
+
+/** An Expedition alloy: replaces a modifier on a Rare with a guaranteed one (alloys.json). */
+export interface AlloyDef {
+  name: string
+  targets: EssenceTarget[]
 }
 
 export interface EssenceDef {
@@ -241,6 +249,32 @@ export function baseTiers(baseName: string, data: ModData): { name: string; base
   )
 }
 
+export type Resistance = 'Fire' | 'Cold' | 'Lightning' | 'Chaos'
+/** Chaos Resistance tier for each elemental tier (T1 to T8), as the wiki's Void Flux page gives it. */
+const CHAOS_TIER = [1, 2, 2, 3, 3, 4, 5, 6]
+
+/** What a flux turns each of the item's elemental resistances into (indexes in item.mods). */
+export function resistanceSwaps(
+  item: ParsedItem,
+  data: ModData,
+): { index: number; from: Resistance; to: Resistance; text: string }[] {
+  const baseName = findBaseName(item, data)
+  const pool = baseName ? modPool(baseName, data) : []
+  const tiersOf = (r: Resistance) => pool.filter((d) => d.type === `${r}Resistance`).sort((a, b) => b.level - a.level)
+  return item.mods.flatMap((mod, index) => {
+    if (mod.qualifier?.includes('Fractured')) return []
+    for (const from of ['Fire', 'Cold', 'Lightning'] as const) {
+      const tier = tiersOf(from).findIndex((d) => d.kind === mod.kind && d.name === mod.name)
+      if (tier < 0) continue
+      return (['Fire', 'Cold', 'Lightning', 'Chaos'] as const).flatMap((to) => {
+        const text = tiersOf(to)[to === 'Chaos' ? CHAOS_TIER[tier] - 1 : tier]?.text
+        return to !== from && text ? [{ index, from, to, text }] : []
+      })
+    }
+    return []
+  })
+}
+
 export function possibleMods(item: ParsedItem, data: ModData): PossibleMods | undefined {
   const baseName = findBaseName(item, data)
   if (!baseName) return undefined
@@ -276,6 +310,12 @@ export function bloodforgedMods(item: ParsedItem, data: ModData): PossibleMods |
     bloodforgedCache.set(baseName, pool)
   }
   return familiesFrom(item, baseName, pool, takenGroups(item, modPool(baseName, data)), data)
+}
+
+/** Groups the item's modifiers already take: a second modifier of the same group can't be added. */
+export function itemGroups(item: ParsedItem, data: ModData): Set<string> {
+  const baseName = findBaseName(item, data)
+  return baseName ? takenGroups(item, modPool(baseName, data)) : new Set()
 }
 
 /** Groups already taken by the item's existing affixes. */

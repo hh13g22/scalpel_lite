@@ -10,7 +10,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 
 - **Craft view**: hover an item and see what each currency can add, with the chance of every modifier.
   - Bind its own **Craft check hotkey** in Settings → Macros, or open the **Craft** tab after a price check.
-  - Pick up to two currencies to compare them side by side. Grades (Greater/Perfect), omens, essences, Desecration bones and the *Conquerors of Wraeclast* reforging materials (Forgemarks and Bloodvials) are supported.
+  - Pick up to two currencies to compare them side by side. Grades (Greater/Perfect), omens, essences, Desecration bones the *Conquerors of Wraeclast* reforging materials (Forgemarks and Bloodvials), and the Expedition alloys and resistance fluxes are supported.
   - Chances come from poe2db spawn weights. Chaos Orb odds are exact: the removed mod's family can come back, which LazyPoe2's own calculation leaves out.
   - Shows which current mods a currency may remove, tier ranges, the odds of each tier on hover, and a short tip per currency, which can be hidden.
   - Needs the **advanced item copy** (Ctrl+Alt+C), which includes mod tiers and prefix/suffix headers.
@@ -135,6 +135,7 @@ Other useful commands:
 - `npm test` runs the tests.
 - `npm run build` makes a production build.
 - `node scripts/sync-craft-data.mjs` refreshes the crafting data from a LazyPoe2 checkout next to this one after a PoE2 patch; add `--remote` to fetch it from LazyPoe2's GitHub instead.
+- `node scripts/sync-alloys.mjs` refreshes the Expedition alloys (from poe2db and the RePoE export).
 
 ## License
 

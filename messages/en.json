@@ -1075,6 +1075,8 @@
   "craft_unique_mods": "Unique modifiers",
   "craft_enchants": "Vaal Orb can add",
   "craft_essences": "Essences",
+  "craft_alloys": "Expedition alloys",
+  "craft_fluxes": "Resistance fluxes",
   "craft_rolls_title": "Divine roll check",
   "craft_rolls_summary": "Average roll {average} · a Divine raises it {chance} of the time",
   "craft_rolls_roll": "Roll",

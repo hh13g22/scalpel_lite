@@ -1075,6 +1075,8 @@
   "craft_unique_mods": "传奇词缀",
   "craft_enchants": "瓦尔宝珠可以添加",
   "craft_essences": "精华",
+  "craft_alloys": "先祖秘藏合金",
+  "craft_fluxes": "抗性溶剂",
   "craft_rolls_title": "神圣石重随检查",
   "craft_rolls_summary": "平均数值 {average} · 神圣石有 {chance} 的几率让它变高",
   "craft_rolls_roll": "数值",

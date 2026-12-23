@@ -16,11 +16,11 @@ import {
   currencyById,
   defaultGrade,
   filterByLevel,
-  type EssenceOption,
   type Grade,
   type GradeDef,
   gradesFor,
 } from './currency'
+import alloyData from '../data/crafting/alloys.json'
 import { modData } from './mod-data'
 import {
   type AffixSlots,
@@ -33,7 +33,10 @@ import {
 } from './parser'
 import {
   type AffixKind,
+  type AlloyDef,
   bloodforgedMods,
+  itemGroups,
+  resistanceSwaps,
   corruptionFamilies,
   currentModTiers,
   desecratedMods,
@@ -116,8 +119,6 @@ export type CraftResult =
       weightsEstimated: boolean
       /** Vaal Orb enchantments, when ticked and usable. */
       enchants: ModFamily[]
-      /** Essences usable on the item, when ticked. */
-      essences: EssenceOption[]
       /** A unique's implicit and unique mods (shown in place of the empty sides). */
       uniqueMods: ParsedMod[]
       dataVersion: string
@@ -170,6 +171,9 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
         ? { index: sel.mark!, possible: afterMark, bloodforged: bloodforgedMods(unmarked, data) }
         : undefined,
     essences: data.essences,
+    alloys: alloyData as AlloyDef[],
+    groups: itemGroups(item, data),
+    swaps: resistanceSwaps(item, data),
     itemClass,
     fresh: item.rarity === 'Magic' ? (possibleMods({ ...item, mods: [] }, data) ?? undefined) : undefined,
     modLevels: modTiers.map((tiers, i) => tiers?.find((t) => t.name === item.mods[i].name)?.level),
@@ -354,7 +358,6 @@ export function buildCraft(text: string, sel: CraftSelection): CraftResult {
     splitChances,
     weightsEstimated: weightsEstimated(possible.baseName, data),
     enchants: picked.find((p) => p.outcome.enchants && !p.outcome.error)?.outcome.enchants ?? [],
-    essences: picked.find((p) => p.outcome.essences && !p.outcome.error)?.outcome.essences ?? [],
     uniqueMods: item.rarity === 'Unique' ? item.mods.filter((m) => m.kind === 'implicit' || m.kind === 'unique') : [],
     dataVersion: modData.version,
   }

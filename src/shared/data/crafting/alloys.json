@@ -1,0 +1,683 @@
+[
+ {
+  "name": "Runic Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Ring"
+    ],
+    "text": "+(37-49) to maximum Runic Ward",
+    "kind": "prefix",
+    "type": "GlobalMaximumRunicWard",
+    "groups": [
+     "BaseRunicWard"
+    ]
+   },
+   {
+    "classes": [
+     "Amulet"
+    ],
+    "text": "(6-10)% increased maximum Runic Ward",
+    "kind": "prefix",
+    "type": "GlobalRunicWardPercent",
+    "groups": [
+     "RunicWardPercent"
+    ]
+   },
+   {
+    "classes": [
+     "Belt"
+    ],
+    "text": "(15-20)% increased Runic Ward Regeneration Rate",
+    "kind": "prefix",
+    "type": "WardRegenerationRate",
+    "groups": [
+     "WardRegenerationRate"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Adaptive Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Staff"
+    ],
+    "text": "Gain (42-52)% of Damage as Extra Fire Damage while you are missing Runic Ward",
+    "kind": "prefix",
+    "type": "DamageGainedAsFireWhileMissingRunicWard",
+    "groups": [
+     "FireDamage"
+    ]
+   },
+   {
+    "classes": [
+     "Wand"
+    ],
+    "text": "Gain (21-26)% of Damage as Extra Fire Damage while you are missing Runic Ward",
+    "kind": "prefix",
+    "type": "DamageGainedAsFireWhileMissingRunicWard",
+    "groups": [
+     "FireDamage"
+    ]
+   },
+   {
+    "classes": [
+     "Sceptre"
+    ],
+    "text": "(30-50)% Surpassing Chance to gain a Puppet Master stack whenever you use a Command Skill",
+    "kind": "prefix",
+    "type": "MinionGainPuppetMasterOnCommand",
+    "groups": [
+     "MinionGainPuppetMasterOnCommand"
+    ]
+   },
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "(10-15)% increased Attack Speed while missing Runic Ward",
+    "kind": "suffix",
+    "type": "AttackSpeedWhileMissingRunicWard",
+    "groups": [
+     "IncreasedAttackSpeed"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Protective Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Belt"
+    ],
+    "text": "Recover (32-45) Runic Ward when a Charm is used",
+    "kind": "prefix",
+    "type": "RecoverRunicWardOnCharmUse",
+    "groups": [
+     "RecoverRunicWardOnCharmUse"
+    ]
+   },
+   {
+    "classes": [
+     "One Hand Sword",
+     "One Hand Axe",
+     "One Hand Mace",
+     "Two Hand Sword",
+     "Two Hand Axe",
+     "Two Hand Mace",
+     "Spear",
+     "Bow",
+     "Warstaff",
+     "Dagger",
+     "Crossbow",
+     "Flail",
+     "Talisman",
+     "Sceptre",
+     "Staff",
+     "Wand",
+     "TrapTool"
+    ],
+    "text": "+(51-74) to maximum Runic Ward",
+    "kind": "suffix",
+    "type": "GlobalMaximumRunicWard",
+    "groups": [
+     "BaseRunicWard"
+    ]
+   },
+   {
+    "classes": [
+     "TowerShield",
+     "Buckler",
+     "Targe",
+     "CrestShield"
+    ],
+    "text": "Recover (10-15) Runic Ward when you Block",
+    "kind": "suffix",
+    "type": "WardOnBlock",
+    "groups": [
+     "GainFlatLifeOnBlock"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Expansive Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "Remnants can be collected from (35-50)% further away",
+    "kind": "suffix",
+    "type": "RemnantPickupRadiusIncrease",
+    "groups": [
+     "RemnantPickupRadius"
+    ]
+   },
+   {
+    "classes": [
+     "Body Armour"
+    ],
+    "text": "(35-50)% increased Presence Area of Effect",
+    "kind": "suffix",
+    "type": "PresenceRadius",
+    "groups": [
+     "PresenceRadius"
+    ]
+   },
+   {
+    "classes": [
+     "Helmet"
+    ],
+    "text": "(18-29)% increased Mana Cost Efficiency",
+    "kind": "prefix",
+    "type": "ManaCostEfficiency",
+    "groups": [
+     "ManaCostEfficiency"
+    ]
+   },
+   {
+    "classes": [
+     "Boots"
+    ],
+    "text": "Temporary Minion Skills have +(1-2) to Limit of Minions summoned",
+    "kind": "suffix",
+    "type": "TemporaryMinionLimit",
+    "groups": [
+     "TemporaryMinionLimit"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Swift Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "(9-12)% increased Cast Speed",
+    "kind": "suffix",
+    "type": "IncreasedCastSpeedNoAttackSpeed",
+    "groups": [
+     "IncreasedCastSpeed",
+     "IncreasedAttackSpeed"
+    ]
+   },
+   {
+    "classes": [
+     "Ring"
+    ],
+    "text": "(7-9)% increased Attack Speed",
+    "kind": "suffix",
+    "type": "IncreasedAttackSpeedNoCastSpeed",
+    "groups": [
+     "IncreasedCastSpeed",
+     "IncreasedAttackSpeed"
+    ]
+   },
+   {
+    "classes": [
+     "TowerShield",
+     "Buckler",
+     "Targe",
+     "CrestShield",
+     "Focus"
+    ],
+    "text": "(30-49)% increased Totem Placement speed",
+    "kind": "suffix",
+    "type": "SummonTotemCastSpeed",
+    "groups": [
+     "SummonTotemCastSpeed"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Cyclonic Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Body Armour"
+    ],
+    "text": "(30-15)% reduced Slowing Potency of Debuffs on You",
+    "kind": "suffix",
+    "type": "SlowPotency",
+    "groups": [
+     "SlowPotency"
+    ]
+   },
+   {
+    "classes": [
+     "Boots"
+    ],
+    "text": "(15-19)% increased Skill Effect Duration",
+    "kind": "suffix",
+    "type": "SkillEffectDuration",
+    "groups": [
+     "SkillEffectDuration"
+    ]
+   },
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "(20-25)% increased Duration of Damaging Ailments on Enemies",
+    "kind": "suffix",
+    "type": "DamagingAilmentDuration",
+    "groups": [
+     "DamagingAilmentDuration"
+    ]
+   },
+   {
+    "classes": [
+     "Helmet"
+    ],
+    "text": "(35-42)% increased Archon Buff duration",
+    "kind": "suffix",
+    "type": "ArchonDuration",
+    "groups": [
+     "ArchonDuration"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Prismatic Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "Damage Penetrates (9-15)% Elemental Resistances",
+    "kind": "prefix",
+    "type": "ElementalPenetration",
+    "groups": [
+     "ElementalPenetration"
+    ]
+   },
+   {
+    "classes": [
+     "One Hand Sword",
+     "One Hand Axe",
+     "One Hand Mace",
+     "Two Hand Sword",
+     "Two Hand Axe",
+     "Two Hand Mace",
+     "Spear",
+     "Bow",
+     "Warstaff",
+     "Dagger",
+     "Crossbow",
+     "Flail",
+     "Talisman",
+     "TrapTool"
+    ],
+    "text": "(20-30)% increased Magnitude of Ailments you inflict",
+    "kind": "suffix",
+    "type": "AilmentEffect",
+    "groups": [
+     "AilmentEffect"
+    ]
+   },
+   {
+    "classes": [
+     "Staff",
+     "Wand",
+     "Focus"
+    ],
+    "text": "(40-50)% increased Exposure Effect",
+    "kind": "suffix",
+    "type": "ElementalExposureEffect",
+    "groups": [
+     "ExposureEffect"
+    ]
+   },
+   {
+    "classes": [
+     "Sceptre"
+    ],
+    "text": "Minions have (40-49)% increased Magnitude of Damaging Ailments",
+    "kind": "suffix",
+    "type": "MinionDamagingAilments",
+    "groups": [
+     "MinionDamagingAilments"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Mystic Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Helmet"
+    ],
+    "text": "Spell Skills have (10-15)% increased Area of Effect",
+    "kind": "suffix",
+    "type": "SpellAreaOfEffectPercent",
+    "groups": [
+     "SpellAreaOfEffect"
+    ]
+   },
+   {
+    "classes": [
+     "Gloves"
+    ],
+    "text": "(10-15)% increased Area of Effect for Attacks",
+    "kind": "suffix",
+    "type": "IncreasedAttackAreaOfEffect",
+    "groups": [
+     "IncreasedAttackAreaOfEffect"
+    ]
+   },
+   {
+    "classes": [
+     "Boots"
+    ],
+    "text": "+(10-15) to Spirit",
+    "kind": "suffix",
+    "type": "BaseSpirit",
+    "groups": [
+     "BaseSpirit"
+    ]
+   },
+   {
+    "classes": [
+     "Quiver"
+    ],
+    "text": "Projectile Attacks have (25-35)% chance to Chain",
+    "kind": "suffix",
+    "type": "LocalAdditionalChainChance",
+    "groups": [
+     "Chain"
+    ]
+   },
+   {
+    "classes": [
+     "Staff",
+     "Wand",
+     "Sceptre"
+    ],
+    "text": "+1 to maximum number of Elemental Infusions",
+    "kind": "suffix",
+    "type": "MaximumElementalInfusion",
+    "groups": [
+     "ElementalInfusion"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Sovereign Alloy",
+  "targets": [
+   {
+    "classes": [
+     "One Hand Sword",
+     "One Hand Axe",
+     "One Hand Mace",
+     "Two Hand Sword",
+     "Two Hand Axe",
+     "Two Hand Mace",
+     "Spear",
+     "Bow",
+     "Warstaff",
+     "Dagger",
+     "Crossbow",
+     "Flail",
+     "Talisman",
+     "Sceptre",
+     "Staff",
+     "Wand",
+     "TrapTool"
+    ],
+    "text": "(20-30)% increased effect of Socketed Augment Items",
+    "kind": "suffix",
+    "type": "LocalSocketItemsEffect",
+    "groups": [
+     "SoulCore"
+    ]
+   },
+   {
+    "classes": [
+     "Helmet",
+     "Body Armour",
+     "Gloves",
+     "Boots",
+     "TowerShield",
+     "Buckler",
+     "Focus",
+     "Targe",
+     "CrestShield"
+    ],
+    "text": "(24-30)% increased Runic Ward",
+    "kind": "prefix",
+    "type": "LocalRunicWardIncreasePercent",
+    "groups": [
+     "LocalRunicWardPercent"
+    ]
+   },
+   {
+    "classes": [
+     "Ring",
+     "Amulet",
+     "Belt"
+    ],
+    "text": "(20-30)% increased Explicit Resistance Modifier magnitudes",
+    "kind": "prefix",
+    "type": "ArmourEnchantmentHeistResistanceModifierEffect",
+    "groups": [
+     "EnchantmentHeistArmour"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Celestial Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Staff",
+     "Wand"
+    ],
+    "text": "+(142-188) to maximum Mana\n+1 to Level of all Spell Skills",
+    "kind": "prefix",
+    "type": "ManaSpellLevelHybrid",
+    "groups": [
+     "IncreasedMana"
+    ]
+   },
+   {
+    "classes": [
+     "One Hand Sword",
+     "One Hand Axe",
+     "One Hand Mace",
+     "Two Hand Sword",
+     "Two Hand Axe",
+     "Two Hand Mace",
+     "Spear",
+     "Bow",
+     "Warstaff",
+     "Dagger",
+     "Crossbow",
+     "Flail",
+     "Talisman",
+     "TrapTool"
+    ],
+    "text": "+(327-427) to Accuracy Rating\n(5-8)% increased Critical Hit Chance",
+    "kind": "prefix",
+    "type": "AccuracyCritChanceHybrid",
+    "groups": [
+     "IncreasedAccuracy"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Transcendent Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Staff"
+    ],
+    "text": "(39-47)% increased Cast Speed\nGain (11-16)% of Elemental Damage as Extra Cold Damage",
+    "kind": "suffix",
+    "type": "CastSpeedDamageAsExtraColdHybrid",
+    "groups": [
+     "IncreasedCastSpeed"
+    ]
+   },
+   {
+    "classes": [
+     "Focus",
+     "Wand"
+    ],
+    "text": "(26-31)% increased Cast Speed\nGain (7-11)% of Elemental Damage as Extra Cold Damage",
+    "kind": "suffix",
+    "type": "CastSpeedDamageAsExtraColdHybrid",
+    "groups": [
+     "IncreasedCastSpeed"
+    ]
+   },
+   {
+    "classes": [
+     "One Hand Sword",
+     "One Hand Axe",
+     "One Hand Mace",
+     "Two Hand Sword",
+     "Two Hand Axe",
+     "Two Hand Mace",
+     "Spear",
+     "Bow",
+     "Warstaff",
+     "Dagger",
+     "Crossbow",
+     "Flail",
+     "Talisman",
+     "TrapTool"
+    ],
+    "text": "+(7-10) to all Attributes\n(15-20)% increased Physical Damage",
+    "kind": "suffix",
+    "type": "AttributeIncreasedLocalPhysicalDamageHybrid",
+    "groups": [
+     "Strength",
+     "Dexterity",
+     "Intelligence"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "The Runebinder's Alloy",
+  "targets": [
+   {
+    "classes": [
+     "Staff"
+    ],
+    "text": "(25-50)% chance to gain Nature's Archon when your Plants Overgrow",
+    "kind": "suffix",
+    "type": "ChanceToGainNaturesArchon",
+    "groups": [
+     "ChanceToGainNaturesArchon"
+    ]
+   },
+   {
+    "classes": [
+     "Wand"
+    ],
+    "text": "+1 to Limit for Elemental Skills",
+    "kind": "suffix",
+    "type": "ElementalSkillLimit",
+    "groups": [
+     "ElementalSkillLimit"
+    ]
+   },
+   {
+    "classes": [
+     "Sceptre"
+    ],
+    "text": "+(3-4) maximum stacks of Puppet Master",
+    "kind": "suffix",
+    "type": "MaximumPuppeteerStacks",
+    "groups": [
+     "MaximumPuppeteerStacks"
+    ]
+   },
+   {
+    "classes": [
+     "Crossbow"
+    ],
+    "text": "+2 to Ballista Totem Limit",
+    "kind": "suffix",
+    "type": "AdditionalBallistaTotem",
+    "groups": [
+     "AdditionalBallistaTotem"
+    ]
+   },
+   {
+    "classes": [
+     "Bow"
+    ],
+    "text": "(40-50)% increased Effect of your Mark Skills",
+    "kind": "suffix",
+    "type": "MarkEffect",
+    "groups": [
+     "CurseEffectiveness"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "The Runefather's Alloy",
+  "targets": [
+   {
+    "classes": [
+     "One Hand Mace",
+     "Two Hand Mace"
+    ],
+    "text": "(60-75)% chance for Skills to retain 40% of Glory on use",
+    "kind": "suffix",
+    "type": "ChanceToRefund40PercentGlory",
+    "groups": [
+     "GloryChanceToNotConsume"
+    ]
+   },
+   {
+    "classes": [
+     "Warstaff"
+    ],
+    "text": "Tempest Bells are destroyed after an additional (4-5) Hits",
+    "kind": "suffix",
+    "type": "BellHitLimit",
+    "groups": [
+     "BellHitLimit"
+    ]
+   },
+   {
+    "classes": [
+     "Spear"
+    ],
+    "text": "+(8-10) to Weapon Range",
+    "kind": "suffix",
+    "type": "LocalMeleeWeaponRange",
+    "groups": [
+     "MeleeWeaponAndUnarmedRange"
+    ]
+   },
+   {
+    "classes": [
+     "Talisman"
+    ],
+    "text": "Lightning Damage from Hits also Contributes to Flammability and Ignite Magnitudes",
+    "kind": "suffix",
+    "type": "LightningDamageCanIgnite",
+    "groups": [
+     "LightningDamageCanIgnite"
+    ]
+   }
+  ]
+ }
+]

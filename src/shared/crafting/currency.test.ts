@@ -228,10 +228,10 @@ describe('essences, desecration and omens', () => {
   it("lists the essences of the item's class and rarity", () => {
     const magic = withCtx(asRarity('Magic', 1), 'essence')
     expect(magic.error).toBeUndefined()
-    expect(magic.essences!.some((e) => e.name === 'Essence of the Body' && /maximum Life/.test(e.text))).toBe(true)
-    expect(magic.essences!.every((e) => !e.name.startsWith('Perfect'))).toBe(true)
+    expect(magic.options!.some((e) => e.name === 'Essence of the Body' && /maximum Life/.test(e.text))).toBe(true)
+    expect(magic.options!.every((e) => !e.name.startsWith('Perfect'))).toBe(true)
     const rare = withCtx(gloves, 'essence')
-    expect(rare.essences!.some((e) => e.name.startsWith('Perfect'))).toBe(true)
+    expect(rare.options!.some((e) => e.name.startsWith('Perfect'))).toBe(true)
     expect(withCtx(asRarity('Normal', 0), 'essence').error).toMatch(/Magic or Rare/)
   })
 

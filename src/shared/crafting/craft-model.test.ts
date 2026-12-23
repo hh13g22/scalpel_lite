@@ -252,3 +252,83 @@ describe('desecration on full sides', () => {
     expect(desecrate(fractured, [SINISTRAL]).out.error).toMatch(/Fractured/)
   })
 })
+
+describe('expedition alloys and fluxes', () => {
+  /** Without their last suffix (3 prefixes, 2 suffixes). */
+  const openSuffix = rareGloves.slice(0, rareGloves.indexOf('{ Suffix Modifier "of the Parched"'))
+  const use = (text: string, id: CurrencyId, omens: string[] = []) => {
+    const r = ok(buildCraft(text, { currencies: [id], grades: {}, omens }))
+    return {
+      r,
+      out: r.picked[0].outcome,
+      option: (name: string) => r.picked[0].outcome.options?.find((o) => o.name === name),
+    }
+  }
+
+  it("lists the alloys that work on the item's class, with what each gives", () => {
+    const { out, option } = use(rareGloves, 'alloy')
+    expect(out.error).toBeUndefined()
+    expect(out.options!.map((o) => o.name)).toEqual([
+      'Adaptive Alloy',
+      'Expansive Alloy',
+      'Swift Alloy',
+      'Cyclonic Alloy',
+      'Prismatic Alloy',
+      'Mystic Alloy',
+      'Sovereign Alloy',
+    ])
+    expect(option('Prismatic Alloy')!.text).toBe('Damage Penetrates (9-15)% Elemental Resistances')
+    // Ring, belt and weapon alloys stay out.
+    expect(option('Runic Alloy')).toBeUndefined()
+    expect(use(rareCrossbow, 'alloy').option("The Runebinder's Alloy")!.text).toBe('+2 to Ballista Totem Limit')
+  })
+
+  it('removes from the side the new modifier needs when that side is full, from anywhere otherwise', () => {
+    const full = use(rareGloves, 'alloy')
+    expect(full.option('Prismatic Alloy')!.detail).toBe('Prefix · removes 1 of 3 prefix modifiers (33.3% each)')
+    expect(full.option('Mystic Alloy')!.detail).toBe('Suffix · removes 1 of 3 suffix modifiers (33.3% each)')
+    const open = use(openSuffix, 'alloy')
+    expect(open.option('Prismatic Alloy')!.detail).toMatch(/1 of 3 prefix/)
+    expect(open.option('Mystic Alloy')!.detail).toBe('Suffix · removes 1 of 5 modifiers (20% each)')
+    // Different odds per alloy: no single chance on the modifiers.
+    expect(open.out.removeChance).toBeUndefined()
+  })
+
+  it('Crystallisation omens pick the side, and say when that leaves no room', () => {
+    const dextral = use(rareGloves, 'alloy', ['Omen of Dextral Crystallisation'])
+    expect(dextral.r.sides.map((s) => s.mods.filter((m) => m.removedBy).length)).toEqual([0, 3])
+    expect(dextral.option('Mystic Alloy')!.warning).toBeUndefined()
+    expect(dextral.option('Prismatic Alloy')!.warning).toMatch(/prefixes are full/)
+  })
+
+  it('needs a Rare item', () => {
+    expect(use(rareGloves.replace('Rarity: Rare', 'Rarity: Magic'), 'alloy').out.error).toMatch(/Rare/)
+  })
+
+  it('fluxes turn a resistance into the same tier of another, or the matching Chaos tier', () => {
+    // The gloves have one: +24(21-25)% to Fire Resistance, tier 5.
+    const { out, option } = use(rareGloves, 'flux')
+    expect(out.options!.map((o) => o.name)).toEqual(['Chilling Flux', 'Crackling Flux', 'Void Flux'])
+    expect(option('Chilling Flux')!.text).toBe('+(21-25)% to Cold Resistance')
+    expect(option('Void Flux')!.text).toBe('+(16-19)% to Chaos Resistance')
+    expect(option('Void Flux')!.detail).toBe('Replaces your Fire Resistance')
+    expect(option('Void Flux')!.warning).toBeUndefined()
+  })
+
+  it('fluxes need a resistance to change', () => {
+    expect(use(rareCrossbow, 'flux').out.error).toMatch(/No Fire, Cold or Lightning/)
+  })
+
+  it('fluxes share the odds between resistances and flag one the item already has', () => {
+    const two = rareGloves.replace(
+      /\{ Suffix Modifier "of the Parched"[^\n]*\n[^\n]*/,
+      '{ Suffix Modifier "of the Yeti" (Tier: 4) — Elemental, Cold, Resistance }\n+28(26-30)% to Cold Resistance',
+    )
+    const { out } = use(two, 'flux')
+    expect(out.options!.filter((o) => o.name === 'Void Flux').map((o) => o.detail)).toEqual([
+      'Replaces your Fire Resistance (50%)',
+      'Replaces your Cold Resistance (50%)',
+    ])
+    expect(out.options!.find((o) => o.name === 'Blazing Flux')!.warning).toMatch(/already have Fire/)
+  })
+})

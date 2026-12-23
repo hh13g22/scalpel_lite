@@ -40,6 +40,7 @@ describe('useGameText', () => {
       </LocaleProvider>,
     )
     act(() => setAppLocale('zh'))
-    expect(await screen.findByText('猎首 | +64 (40-60) 生命上限')).toBeTruthy()
+    // The Chinese data is a large file: the default 1s isn't enough on a busy PC.
+    expect(await screen.findByText('猎首 | +64 (40-60) 生命上限', undefined, { timeout: 4000 })).toBeTruthy()
   })
 })

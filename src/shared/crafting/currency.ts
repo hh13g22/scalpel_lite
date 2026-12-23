@@ -1,11 +1,59 @@
 // Ported from LazyPoe2 (GPL-3.0, github.com/andyanthoine/LazyPoe2).
 import { modData } from './mod-data'
 import { canBeRare, isDesecrated, maxAffixes, type ParsedItem } from './parser'
-import type { AffixKind, EssenceDef, ModFamily, ModTier, PossibleMods } from './possible-mods'
+import type {
+  AffixKind,
+  AlloyDef,
+  EssenceDef,
+  EssenceTarget,
+  ModFamily,
+  ModTier,
+  PossibleMods,
+  resistanceSwaps,
+} from './possible-mods'
 
 /** Currency icons from the official CDN (as listed by the public trade API's static data). */
 const CDN = 'https://web.poecdn.com/gen/image/'
-const ICONS = new Proxy({} as Record<string, string>, { get: (_, name: string) => modData.icons[name] })
+/** Alloys and fluxes: not in the crafting data's icons. */
+const EXPEDITION_ICONS: Record<string, string> = {
+  'Runic Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvU2NyYXBWZXJpc2l1bSIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/a16ffa5970/ScrapVerisium.png',
+  'Adaptive Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQ2hpcHBlZFZlcmlzaXVtIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/5795b74448/ChippedVerisium.png',
+  'Protective Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvSW1wdXJlVmVyaXNpdW0iLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/240b446d85/ImpureVerisium.png',
+  'Expansive Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvU3RhbmRhcmRWZXJpc2l1bSIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/4ee9afb77c/StandardVerisium.png',
+  'Swift Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvUHVyZVZlcmlzaXVtIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/8418cd5cc3/PureVerisium.png',
+  'Cyclonic Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvSW1idWVkVmVyaXNpdW0iLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/083dc3c30d/ImbuedVerisium.png',
+  'Prismatic Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvU292ZXJlaWduVmVyaXNpdW0iLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/3565edc5d4/SovereignVerisium.png',
+  'Mystic Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQ2VsZXN0aWFsVmVyaXNpdW0iLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/1478b03254/CelestialVerisium.png',
+  'Sovereign Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQWxsb3kxIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/34231c4ea8/Alloy1.png',
+  'Celestial Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQWxsb3k0Iiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/df21374115/Alloy4.png',
+  'Transcendent Alloy':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQWxsb3k1Iiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/4ffca7b84e/Alloy5.png',
+  "The Runebinder's Alloy":
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQWxsb3kyIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/e0ba7ace00/Alloy2.png',
+  "The Runefather's Alloy":
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQWxsb3kzIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/226e099997/Alloy3.png',
+  'Blazing Flux':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQXJjYW5lRmx1eEZpcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/5894d96668/ArcaneFluxFire.png',
+  'Chilling Flux':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQXJjYW5lRmx1eENvbGQiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/8be4ea67ff/ArcaneFluxCold.png',
+  'Crackling Flux':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQXJjYW5lRmx1eExpZ2h0bmluZyIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/6f9758e0a3/ArcaneFluxLightning.png',
+  'Void Flux':
+    'WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvRXhwZWRpdGlvbjIvQXJjYW5lRmx1eCIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/05c5ace7f7/ArcaneFlux.png',
+}
+const ICONS = new Proxy({} as Record<string, string>, {
+  get: (_, name: string) => modData.icons[name] ?? EXPEDITION_ICONS[name],
+})
 /** Icon of an essence, omen or abyssal bone, by name (built from the trade API's static data). */
 export const iconByName = (name: string, fallback = 'Omen of Sinistral Exaltation') =>
   CDN + (ICONS[name] ?? ICONS[fallback] ?? '')
@@ -23,6 +71,8 @@ export type CurrencyId =
   | 'vaal'
   | 'chance'
   | 'essence'
+  | 'alloy'
+  | 'flux'
   | 'desecrate'
   | 'reforge'
 export type Grade = 'normal' | 'greater' | 'perfect' | 'gnawed' | 'preserved' | 'ancient' | 'upgrading' | 'bloodmark'
@@ -158,6 +208,18 @@ export const CURRENCIES: CurrencyDef[] = [
     name: 'Essences',
     effect: 'Magic to Rare with a guaranteed modifier, or Perfect/Corrupted: replace a modifier on a Rare',
     icon: iconByName('Essence of Flames'),
+  },
+  {
+    id: 'alloy',
+    name: 'Expedition Alloys',
+    effect: 'Removes a random modifier and augments a Rare item with a new guaranteed modifier',
+    icon: iconByName('Runic Alloy'),
+  },
+  {
+    id: 'flux',
+    name: 'Resistance Fluxes',
+    effect: 'Transforms a random Resistance modifier into an equivalent one of another type',
+    icon: iconByName('Void Flux'),
   },
   {
     id: 'desecrate',
@@ -309,6 +371,7 @@ const OMENS_BY_CURRENCY: Partial<Record<CurrencyId, string[]>> = {
   chaos: ['Sinistral Erasure', 'Dextral Erasure', 'Whittling'],
   annul: ['Sinistral Annulment', 'Dextral Annulment', 'Greater Annulment', 'Light'],
   essence: ['Sinistral Crystallisation', 'Dextral Crystallisation'],
+  alloy: ['Sinistral Crystallisation', 'Dextral Crystallisation'],
   desecrate: [
     'Sinistral Necromancy',
     'Dextral Necromancy',
@@ -380,8 +443,8 @@ export interface CurrencyOutcome {
   info?: string
   /** Vaal Orb: corruption enchantments it can add. */
   enchants?: ModFamily[]
-  /** Essences usable on this item, with the modifier each guarantees. */
-  essences?: EssenceOption[]
+  /** Essences, alloys or fluxes usable on this item, with the modifier each gives. */
+  options?: CraftOption[]
   /** Abyssal bone to use on this item (desecration). */
   bone?: { name: string; icon: string }
   /** Reforging: indexes (in item.mods) of the modifiers this material can mark. */
@@ -401,12 +464,14 @@ export interface CurrencyOutcome {
   fractureChance?: number
 }
 
-export interface EssenceOption {
+export interface CraftOption {
   name: string
   icon: string
-  tier: EssenceDef['tier']
   text: string
-  kind: AffixKind | null
+  /** Its side, and what it removes or replaces to get there. */
+  detail?: string
+  /** Why it may not work on this item. */
+  warning?: string
 }
 
 /** What else applyCurrency needs for some currencies. */
@@ -426,6 +491,11 @@ export interface CurrencyContext {
   /** Essences: every essence, and the item's class. */
   essences?: EssenceDef[]
   itemClass?: string
+  /** Every Expedition alloy, and the modifier groups the item already has. */
+  alloys?: AlloyDef[]
+  groups?: Set<string>
+  /** Fluxes: what each elemental resistance of the item can become. */
+  swaps?: ReturnType<typeof resistanceSwaps>
   /** Level of each of the item's modifiers (same order as item.mods), when known: Omen of Whittling. */
   modLevels?: (number | undefined)[]
 }
@@ -437,6 +507,19 @@ export interface ReforgeMark {
   /** Bloodforged mods a Bloodmark can become. */
   bloodforged?: PossibleMods
 }
+
+const FLUXES = [
+  { name: 'Blazing Flux', to: 'Fire' },
+  { name: 'Chilling Flux', to: 'Cold' },
+  { name: 'Crackling Flux', to: 'Lightning' },
+  { name: 'Void Flux', to: 'Chaos' },
+] as const
+
+/** The modifier each of these guarantees on this class of item. */
+const guaranteedBy = (list: { name: string; targets: EssenceTarget[] }[], itemClass: string | undefined) =>
+  list.flatMap(({ name, targets }) =>
+    targets.filter((t) => itemClass && t.classes.includes(itemClass)).map((target) => ({ name, target })),
+  )
 
 const MAGIC_ESSENCE_TIERS: EssenceDef['tier'][] = ['lesser', 'normal', 'greater']
 
@@ -538,6 +621,44 @@ export function applyCurrency(
   })
   const rareMax = maxAffixes({ ...item, rarity: 'Rare' })
   const NOT_RARE = "Flasks, charms and tablets can't be made Rare."
+  /**
+   * Perfect essences and alloys: a random modifier goes, a guaranteed one comes. A side holds
+   * `rareMax` modifiers, so when the new one's side is full the removed one has to come from it.
+   */
+  const replaceWith = (found: { name: string; target: EssenceTarget }[]): CurrencyOutcome => {
+    const side = omen('Sinistral Crystallisation') ? 'prefix' : omen('Dextral Crystallisation') ? 'suffix' : undefined
+    const rows = found.map(({ name, target }) => {
+      const full = target.kind && used(target.kind) >= rareMax ? target.kind : undefined
+      const mods = removableAffixes((m) => (!side || m.kind === side) && (!full || m.kind === full))
+      return { name, target, full, mods }
+    })
+    const removable = [...new Set(rows.flatMap((r) => r.mods))]
+    if (removable.length === 0) return fail(side ? `No ${side} modifier to remove.` : 'No modifier to remove.')
+    // The same odds whichever is used, or each line has its own.
+    const same = rows.every((r) => r.mods.length === removable.length)
+    return only('Then adds the guaranteed modifier.', {
+      options: rows.map(({ name, target, full, mods }) => ({
+        name,
+        icon: iconByName(name),
+        text: target.text,
+        detail: [
+          target.kind && (target.kind === 'prefix' ? 'Prefix' : 'Suffix'),
+          mods.length > 0 && `removes 1 of ${mods.length} ${sideWords(side ?? full)} (${chance(mods.length)} each)`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        warning: !mods.length
+          ? `Your ${full}es are full and none can be removed.`
+          : target.groups?.some((g) => ctx.groups?.has(g))
+            ? 'You already have a modifier of this type: it may not work.'
+            : undefined,
+      })),
+      destructive: true,
+      ...(same
+        ? randomRemoval(removable, sideWords(side))
+        : { removable, removal: 'Removes a modifier at random: the odds depend on which one you use, see below.' }),
+    })
+  }
   /** Pool the new modifiers come from. */
   let pool = possible
   let canPrefix: boolean
@@ -604,23 +725,37 @@ export function applyCurrency(
       // Lesser to Greater essences turn the Magic item Rare.
       if (!canBeRare(item)) return fail(NOT_RARE)
       const magic = item.rarity === 'Magic'
-      const essences: EssenceOption[] = []
-      for (const e of ctx.essences ?? []) {
-        if (MAGIC_ESSENCE_TIERS.includes(e.tier) !== magic) continue
-        for (const t of e.targets) {
-          if (ctx.itemClass && t.classes.includes(ctx.itemClass))
-            essences.push({ name: e.name, icon: iconByName(e.name), tier: e.tier, text: t.text, kind: t.kind })
-        }
-      }
-      if (essences.length === 0) return fail(`No ${magic ? '' : 'Perfect or Corrupted '}essence applies to this item.`)
-      if (magic) return only('Turns the item Rare and adds the guaranteed modifier.', { essences })
-      const side = omen('Sinistral Crystallisation') ? 'prefix' : omen('Dextral Crystallisation') ? 'suffix' : undefined
-      const mods = removableAffixes((m) => !side || m.kind === side)
-      if (mods.length === 0) return fail(side ? `No ${side} modifier to remove.` : 'No modifier to remove.')
-      return only('Then adds the guaranteed modifier.', {
-        essences,
-        destructive: true,
-        ...randomRemoval(mods, sideWords(side)),
+      const usable = (ctx.essences ?? []).filter((e) => MAGIC_ESSENCE_TIERS.includes(e.tier) === magic)
+      const found = guaranteedBy(usable, ctx.itemClass)
+      if (found.length === 0) return fail(`No ${magic ? '' : 'Perfect or Corrupted '}essence applies to this item.`)
+      if (magic)
+        return only('Turns the item Rare and adds the guaranteed modifier.', {
+          options: found.map(({ name, target }) => ({ name, icon: iconByName(name), text: target.text })),
+        })
+      return replaceWith(found)
+    }
+    case 'alloy': {
+      if (item.rarity !== 'Rare') return fail('Needs a Rare item.')
+      const found = guaranteedBy(ctx.alloys ?? [], ctx.itemClass)
+      return found.length ? replaceWith(found) : fail('No alloy applies to this item.')
+    }
+    case 'flux': {
+      if (item.rarity !== 'Magic' && item.rarity !== 'Rare') return fail('Needs a Magic or Rare item.')
+      const swaps = ctx.swaps ?? []
+      if (swaps.length === 0) return fail('No Fire, Cold or Lightning Resistance modifier to transform.')
+      return only('Each flux transforms one of the resistances it can change, and its value is rerolled.', {
+        options: FLUXES.flatMap(({ name, to }) => {
+          const mine = swaps.filter((s) => s.to === to)
+          return mine.map((s) => ({
+            name,
+            icon: iconByName(name),
+            text: s.text,
+            detail: `Replaces your ${s.from} Resistance${mine.length > 1 ? ` (${chance(mine.length)})` : ''}`,
+            warning: ctx.groups?.has(`${to}Resistance`)
+              ? `You already have ${to} Resistance: it may not work.`
+              : undefined,
+          }))
+        }),
       })
     }
     case 'desecrate': {

@@ -196,9 +196,9 @@ export function CurrencyBar({
       {pickedDefs.some((c) => omensFor(c.id, itemClass).length) && (
         <div className="flex flex-wrap items-center gap-1">
           <span className="text-[10px] text-text-dim w-[64px]">{m.craft_omens()}</span>
-          {pickedDefs
-            .flatMap((c) => omensFor(c.id, itemClass))
-            .map((o) => (
+          {/* Essences and alloys share their omens: list each once. */}
+          {[...new Map(pickedDefs.flatMap((c) => omensFor(c.id, itemClass)).map((o) => [o.name, o])).values()].map(
+            (o) => (
               <Pickable
                 key={o.name}
                 name={o.name}
@@ -208,7 +208,8 @@ export function CurrencyBar({
                 title={`${o.name}\n${o.effect}`}
                 onClick={() => onToggleOmen(o.name)}
               />
-            ))}
+            ),
+          )}
         </div>
       )}
     </div>

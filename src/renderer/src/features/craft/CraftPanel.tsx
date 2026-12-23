@@ -242,19 +242,36 @@ export function CraftPanel({ item }: { item: PoeItem | null }): JSX.Element {
             ))}
           </section>
         )}
-        {r.essences.length > 0 && (
-          <section className="px-[14px] py-2 border-b border-border">
-            <span className="settings-section-title">{m.craft_essences()}</span>
-            {r.essences.map((e) => (
-              <div key={e.name} className="flex items-center gap-2 text-[12px] py-[2px]">
-                <img src={e.icon} alt="" style={{ width: 16, height: 16 }} />
-                <span className="text-text-dim w-[120px] shrink-0 truncate">
-                  {e.name.replace(/Essence of (the )?/, '')}
+        {r.picked.map(
+          (p) =>
+            p.outcome.options && (
+              <section
+                key={p.currency.id}
+                data-testid={`options-${p.currency.id}`}
+                className="px-[14px] py-2 border-b border-border"
+              >
+                <span className="settings-section-title">
+                  {p.currency.id === 'alloy'
+                    ? m.craft_alloys()
+                    : p.currency.id === 'flux'
+                      ? m.craft_fluxes()
+                      : m.craft_essences()}
                 </span>
-                <span className="text-text flex-1 min-w-0">{gameText.mod(e.text.replace(/\n/g, ' / '))}</span>
-              </div>
-            ))}
-          </section>
+                {p.outcome.options.map((o) => (
+                  <div key={o.name + o.detail + o.text} className="flex items-start gap-2 text-[12px] py-[2px]">
+                    <img src={o.icon} alt="" className="mt-[1px]" style={{ width: 16, height: 16 }} />
+                    <span className="text-text-dim w-[120px] shrink-0 truncate" title={o.name}>
+                      {o.name.replace(/Essence of (the )?/, '').replace(/^The | (Alloy|Flux)$/g, '')}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-text">{gameText.mod(o.text.replace(/\n/g, ' / '))}</div>
+                      {o.detail && <div className="text-[10px] text-text-dim">{o.detail}</div>}
+                      {o.warning && <div className="text-[10px] text-danger">{o.warning}</div>}
+                    </div>
+                  </div>
+                ))}
+              </section>
+            ),
         )}
 
         <ChanceNotes r={r} />
