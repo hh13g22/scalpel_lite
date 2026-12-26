@@ -65,6 +65,8 @@ import { flushAll as flushPluginStorage } from './plugins/storage'
 import { registerCheatSheetProtocol } from './cheat-sheet-protocol'
 import { INTERNAL_SCHEME, registerScalpelInternalProtocol } from './plugins/protocol'
 import { PLUGIN_SCHEME, registerScalpelPluginProtocol } from './plugins/plugin-protocol'
+import { resolveActivePalette } from '@shared/theme/active'
+import { resolveCssVars } from '@shared/theme/derive'
 import { registerTempleSolver, registerTempleSolverProtocol, TEMPLE_SCHEME } from './temple-solver'
 import { getRegisteredPluginTabs } from './plugins/tab-registry'
 import { getInstalledPlugins } from './plugins/manager'
@@ -337,7 +339,10 @@ app.whenReady().then(() => {
   registerScalpelInternalProtocol()
   registerScalpelPluginProtocol()
   registerCheatSheetProtocol()
-  registerTempleSolverProtocol()
+  registerTempleSolverProtocol(() => ({
+    vars: resolveCssVars(resolveActivePalette(store.get('themeId'), store.get('customThemePalette'))),
+    fontScale: store.get('fontScale') || 1,
+  }))
 
   onFilterLoaded(() => {
     getOverlayWindow()?.webContents.send('filter-changed')

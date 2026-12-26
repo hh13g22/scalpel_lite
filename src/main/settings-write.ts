@@ -13,6 +13,7 @@ import { setAppMacros, setChatCommands, setHotkey, setPriceCheckHotkey, refreshS
 import { applyPinnedZoneEnabled, getPinnedZoneOverlay } from './pinned-zone'
 import { getRadialMenuOverlay } from './radial-menu'
 import { updateOnlineSyncDir } from './online-sync'
+import { getTempleSolverWindow } from './temple-solver'
 import { refreshPrices } from './trade/prices'
 import { setUpdateChannel } from './update/updater'
 import type { AppSettings, CheatSheetsSettings, GameVariant, PoeProfile, RuntimeSettings } from '@shared/types'
@@ -38,7 +39,7 @@ export function broadcastSettingUpdate(sender: WebContents | null, key: SettingC
   // for the rest of the session. Null until the first open, which needs no
   // event: bootstrapTheme reads current settings when the window is created.
   const radialWin = getRadialMenuOverlay()?.getWindow() ?? null
-  for (const win of [getOverlayWindow(), getAppWindow(), csWin, pinnedWin, radialWin]) {
+  for (const win of [getOverlayWindow(), getAppWindow(), csWin, pinnedWin, radialWin, getTempleSolverWindow()]) {
     if (win && win.webContents !== sender) {
       win.webContents.send('setting-updated', key, value)
     }

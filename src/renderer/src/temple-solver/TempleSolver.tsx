@@ -1,11 +1,20 @@
 import { Attention } from '@icon-park/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { m } from '@shared/paraglide/messages.js'
 import { Chrome } from '../secondary-overlay/Chrome'
 
 /** The bundled Temple Solver page in Scalpel's window frame, with the snake strategy behind (!). */
 export function TempleSolver(): JSX.Element {
   const [guide, setGuide] = useState(false)
+  // Reloaded to pick up a new theme; the solver saves its board on every change.
+  const [themeChanges, setThemeChanges] = useState(0)
+  useEffect(
+    () =>
+      window.api.onSettingUpdated((key) => {
+        if (key === 'themeId' || key === 'customThemePalette' || key === 'fontScale') setThemeChanges((n) => n + 1)
+      }),
+    [],
+  )
   return (
     <Chrome
       title={m.temple_title()}
@@ -25,6 +34,7 @@ export function TempleSolver(): JSX.Element {
     >
       <div className="relative flex-1 min-h-0">
         <iframe
+          key={themeChanges}
           src="scalpel-temple://solver/index.html"
           title={m.temple_title()}
           // No top navigation; links open in the default browser through the navigation guard.

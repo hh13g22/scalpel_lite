@@ -17,6 +17,7 @@ Scalpel includes the following third-party software and data:
 - Source: https://github.com/HonorCodes/a-temple-solver (commit 4f2e075)
 - License: Mozilla Public License 2.0, included as `src/renderer/public/temple-solver/LICENSE`
 - Used for: The Temple Solver window. Its files are bundled unmodified in `src/renderer/public/temple-solver/`;
+  Scalpel restyles them with its own `temple-solver-skin.css`;
   the snake strategy guide in the window's title bar summarises its README.
 
 ### RePoE map modifiers

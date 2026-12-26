@@ -166,7 +166,7 @@ Thank you to LazyPoe2 for doing the hard part.
 
 ### Temple Solver
 
-The Temple Solver is [**a-temple-solver**](https://github.com/HonorCodes/a-temple-solver) by HonorCodes, licensed under the [Mozilla Public License 2.0](src/renderer/public/temple-solver/LICENSE). Its files are bundled unmodified in `src/renderer/public/temple-solver/`. To update it, copy the newer files over them.
+The Temple Solver is [**a-temple-solver**](https://github.com/HonorCodes/a-temple-solver) by HonorCodes, licensed under the [Mozilla Public License 2.0](src/renderer/public/temple-solver/LICENSE). Its files are bundled unmodified in `src/renderer/public/temple-solver/`; Scalpel's look comes from a separate style sheet beside them, `temple-solver-skin.css`. To update it, copy the newer files over the old ones and check that the look still fits.
 
 ### Scalpel
 

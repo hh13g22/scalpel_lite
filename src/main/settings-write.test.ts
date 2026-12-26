@@ -80,6 +80,7 @@ vi.mock('./radial-menu', () => ({
   getRadialMenuOverlay: vi.fn(() => null),
 }))
 
+vi.mock('./temple-solver', () => ({ getTempleSolverWindow: vi.fn(() => null) }))
 vi.mock('./regex-remote', () => ({ notifyRegexPresetsWritten: vi.fn() }))
 vi.mock('./window-broadcast', () => ({ broadcastToWindows: vi.fn() }))
 vi.mock('./trade/prices', () => ({
@@ -395,6 +396,17 @@ describe('settings-write side effects', () => {
     broadcastSettingUpdate(null, 'themeId', 'ember')
 
     expect(send).toHaveBeenCalledWith('setting-updated', 'themeId', 'ember')
+  })
+
+  it('reaches the open Temple Solver, which wears the theme and font size', async () => {
+    const { getTempleSolverWindow } = await import('./temple-solver')
+    const { broadcastSettingUpdate } = await import('./settings-write')
+    const send = vi.fn()
+    vi.mocked(getTempleSolverWindow).mockReturnValueOnce({ webContents: { send } } as never)
+
+    broadcastSettingUpdate(null, 'fontScale', 1.25)
+
+    expect(send).toHaveBeenCalledWith('setting-updated', 'fontScale', 1.25)
   })
 })
 

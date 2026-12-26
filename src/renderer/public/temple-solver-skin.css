@@ -1,0 +1,802 @@
+/* Scalpel's look for the bundled Temple Solver. Loaded after the solver's own style.css, whose files stay
+   unmodified; src/main/temple-solver.ts puts the active theme's variables (--accent, --bg-card, ...) in front. */
+
+:root {
+  color-scheme: dark;
+  --chip: color-mix(in srgb, var(--text) 8%, transparent);
+  --card: color-mix(in srgb, var(--text) 4%, transparent);
+  --well: var(--bg-solid);
+  --radius: 10px;
+  --gold: var(--accent);
+  --bright: var(--accent);
+  --ink: var(--text);
+  --muted: var(--text-dim);
+  --line: var(--border);
+  --surface: var(--bg-card);
+  --serif: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  --upgrade: #6fa8dc;
+  --upgrade-ink: color-mix(in srgb, var(--upgrade) 55%, var(--text));
+  --upgrade-fill: color-mix(in srgb, var(--upgrade) 28%, var(--bg-solid));
+  font: 13px/1.5 var(--serif);
+  background: var(--bg-solid);
+}
+body {
+  padding: 10px 12px;
+  background: var(--bg-solid);
+  -webkit-font-smoothing: antialiased;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  border-radius: 3px;
+}
+.picker,
+#hand .chips,
+.viewport.enlarged {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/* Type */
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+h2,
+.maptop h2,
+.content > h2,
+.content > .row h2,
+dialog h2 {
+  font-size: 14px;
+  color: var(--accent);
+}
+h3,
+.summary h3 {
+  font-size: 13px;
+  color: var(--text);
+}
+h3 {
+  margin: 14px 0 6px;
+}
+small,
+.content > p,
+.bonuses dt,
+.mapfoot,
+.chips,
+.forecast,
+.skip,
+dialog p,
+.tier span,
+.estimateNote,
+.spyNotice,
+#snakeDetail,
+.turn-details,
+.medGuide > div,
+dialog .row:not(:first-child),
+#modifierList .row,
+.capture-edit label {
+  font-size: 12px;
+}
+.bonuses dd,
+.bar strong,
+.skip strong,
+.rushSummary,
+.rushNote,
+.preserve,
+.lossRow,
+.markBar,
+.capture-label {
+  font-size: 12px;
+}
+.warning,
+.turn-details b.warning,
+#error,
+.lossRow strong {
+  color: var(--warn);
+}
+
+/* Toolbar: the window's title bar already names the tool. */
+.brand {
+  display: none;
+}
+.banner,
+#updateBanner {
+  margin-bottom: 10px;
+  padding: 2px 4px 2px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--accent-dim);
+  color: var(--text);
+}
+#updateBanner {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+}
+.banner p {
+  margin: 6px 0;
+  font-size: 12px;
+}
+#updateBanner strong,
+#updateBanner a,
+#updateBanner a:hover {
+  color: var(--accent);
+}
+#updateBanner .tool,
+.banner .tool {
+  font-size: 16px;
+  color: var(--text-dim);
+}
+#snakeBanner [data-act='bannerSettings'] {
+  background: none;
+}
+header,
+.banner,
+main,
+footer {
+  max-width: 1320px;
+}
+header {
+  height: auto;
+  margin-bottom: 10px;
+}
+nav {
+  width: 100%;
+  gap: 6px;
+  justify-content: flex-start;
+}
+nav .tool {
+  margin-left: auto;
+}
+main {
+  gap: 10px;
+}
+
+/* Buttons */
+button {
+  min-height: 28px;
+  padding: 4px 10px;
+  gap: 6px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.icon {
+  width: 15px;
+  height: 15px;
+}
+.navbtn,
+nav .tool,
+.secondary,
+.chip,
+.tier button,
+.picker button,
+.pathlist button,
+.menulist button,
+.vault-options button,
+.rushSwitch,
+.trial .small,
+.capture-slots button {
+  background: var(--chip);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+.navbtn,
+nav .tool {
+  min-height: 30px;
+  font-size: 12px;
+}
+.tool,
+nav .tool,
+.tools .tool,
+.banner .tool {
+  width: 30px;
+  padding: 0;
+  color: var(--text-dim);
+}
+.small,
+.strategyHeading .snakeStatus {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.small .icon,
+.maptop .icon {
+  width: 14px;
+  height: 14px;
+}
+.tools [data-act='reset'] {
+  color: var(--danger);
+  background: transparent;
+  border-color: transparent;
+}
+.primary,
+.secondary {
+  min-height: 34px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+.primary,
+.primary.reroll {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--bg-solid);
+  box-shadow: none;
+}
+.primary:disabled {
+  background: var(--chip);
+  border-color: transparent;
+  color: var(--text-dim);
+}
+@media (hover: hover) {
+  button:where(:enabled:hover),
+  nav button:enabled:hover,
+  .picker button:enabled:hover:not(.active),
+  .pathlist button:enabled:hover:not(.active),
+  .menulist button:enabled:hover,
+  .secondary:enabled:hover,
+  .chip:enabled:hover,
+  .tier button:enabled:hover:not(.active) {
+    background: var(--bg-hover);
+    border-color: transparent;
+    filter: none;
+  }
+  .primary:hover:not(:disabled),
+  .primary.reroll:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: transparent;
+    filter: none;
+  }
+  .tools [data-act='reset']:hover {
+    background: color-mix(in srgb, var(--danger) 20%, transparent);
+    border-color: transparent;
+    color: var(--danger);
+  }
+  .use.upgrade:hover {
+    background: var(--upgrade-fill);
+    border-color: transparent;
+  }
+  .small.reroll:hover {
+    background: color-mix(in srgb, var(--warn) 24%, transparent);
+    border-color: transparent;
+  }
+}
+.picker button.active,
+button.active,
+.bar .small.active,
+.tier button.active,
+.vault-options button.active {
+  background: var(--accent-dim);
+  border-color: transparent;
+  color: var(--accent);
+  box-shadow: none;
+}
+
+/* Cards */
+.panel,
+.map {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: none;
+}
+.content {
+  padding: 12px;
+}
+.content > p {
+  margin: 4px 0 10px;
+}
+.steps {
+  padding: 10px 12px;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.steps li:not(:last-child):after {
+  background: var(--border);
+}
+.steps .on,
+.steps li.on {
+  color: var(--accent);
+}
+.steps span,
+.move b {
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  border-color: var(--border);
+}
+.steps .on span,
+.move b {
+  color: var(--bg-solid);
+  background: var(--accent);
+  border-color: transparent;
+}
+.steps .icon {
+  width: 12px;
+}
+.summary {
+  margin-top: 10px;
+  padding: 8px 12px 2px;
+}
+.bonuses {
+  gap: 3px 18px;
+  margin: 4px 0 8px;
+}
+.forecast {
+  border-top-color: var(--border);
+}
+.switch {
+  background: var(--well);
+  border-radius: var(--radius);
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.switch button,
+.strategy button {
+  min-height: 28px;
+  padding: 4px 6px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.strategy .glyph {
+  width: 20px;
+  height: 20px;
+}
+.strategy button span,
+button.instructionHint {
+  text-decoration: none;
+}
+button.instructionHint {
+  min-height: 0;
+  border-bottom: 1px dotted var(--text-dim);
+  border-radius: 0;
+}
+.strategy [data-act='rush'].active {
+  background: var(--match-dim);
+  color: var(--match);
+  border-color: transparent;
+}
+#strategyLabel {
+  font-size: 11px;
+  font-weight: 400;
+}
+.atlas-tip,
+.use,
+.addmed {
+  min-height: 32px;
+  font-size: 12px;
+}
+.atlas-tip {
+  background: var(--accent-dim);
+  border-color: transparent;
+  color: var(--accent);
+}
+.bar {
+  min-height: 38px;
+  border-top-color: var(--border);
+}
+.tier button {
+  min-width: 26px;
+  min-height: 24px;
+  padding: 2px 6px;
+  font: 11px var(--serif);
+}
+.picker {
+  gap: 5px;
+}
+.picker button,
+.pathlist button {
+  min-height: 58px;
+  padding: 6px 4px;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.picker .glyph {
+  width: 26px;
+  height: 26px;
+}
+.cta {
+  padding-top: 10px;
+}
+.chip {
+  min-height: 28px;
+  padding: 3px 7px;
+  font-size: 11px;
+  border-radius: 7px;
+}
+#hand .chips {
+  height: 44px;
+}
+#hand .chip {
+  height: 34px;
+}
+.picker b,
+#hand .chip b {
+  background: var(--accent);
+  color: var(--bg-solid);
+}
+footer {
+  padding: 10px 2px 0;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.links a {
+  width: 26px;
+  height: 26px;
+}
+.links svg {
+  width: 14px;
+  height: 14px;
+}
+.links path {
+  fill: currentColor;
+}
+#save:before {
+  background: var(--match);
+}
+#save.unsaved:before {
+  background: var(--warn);
+}
+
+/* Plan rows and notes */
+.order {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.move {
+  padding: 6px 0;
+  border-top-color: var(--border);
+  font-size: 12px;
+}
+.move .glyph,
+.lossRow .glyph,
+.use .glyph {
+  width: 26px;
+  height: 26px;
+}
+.move strong,
+.use strong {
+  min-width: 32px;
+  padding: 2px 7px;
+  font-size: 12px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border-color: transparent;
+}
+.use {
+  margin-top: 5px;
+  padding: 6px 8px;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--card);
+  border-color: transparent;
+  border-radius: var(--radius);
+}
+.use.spare,
+.use.reroll,
+.small.reroll {
+  color: var(--text);
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border-color: transparent;
+}
+.rerollCards > span {
+  background: var(--well);
+  border-color: transparent;
+}
+.use.upgrade {
+  background: color-mix(in srgb, var(--upgrade) 16%, transparent);
+  border-color: transparent;
+}
+.use.upgrade .tiers {
+  color: var(--upgrade-ink);
+}
+.use.upgrade strong {
+  color: var(--upgrade-ink);
+  background: color-mix(in srgb, var(--upgrade) 26%, transparent);
+  border-color: transparent;
+}
+.preserve,
+.rushNote,
+.rushNote.danger {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--text);
+}
+.preserve {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.preserve h3 {
+  font-size: 12px;
+  color: var(--warn);
+}
+.preserve strong,
+.turn-details b {
+  color: var(--accent);
+}
+.rushNote,
+.markBar {
+  background: var(--match-dim);
+  color: var(--text);
+}
+.rushNote.danger {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+}
+.rushNote span {
+  color: var(--text-dim);
+}
+.rushSummary strong,
+.lossRow[aria-pressed='false'] strong {
+  color: var(--match);
+}
+.lossRow {
+  padding: 5px 0;
+}
+.partial button[aria-pressed='true'],
+[data-act='markUpgrade'][aria-pressed='true'],
+.rushSwitch[aria-checked='true'] {
+  color: var(--match);
+  background: var(--match-dim);
+  border-color: transparent;
+}
+.rushSwitch,
+.rushSwitch.snakeSwitch,
+.rushSwitch.medProgress {
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.rushSwitch span {
+  width: 32px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+.rushSwitch span:before,
+.rushSwitch[aria-checked='true'] span:before {
+  width: 14px;
+  height: 14px;
+  background: white;
+}
+.rushSwitch[aria-checked='true'] span {
+  background: var(--match);
+}
+summary {
+  padding: 8px 0;
+  font-weight: 400;
+}
+.runBoss span,
+.areaOptions summary {
+  font-size: 12px;
+}
+
+/* Board */
+.maptop {
+  min-height: 42px;
+}
+.mapfoot {
+  height: 38px;
+}
+.viewport {
+  max-width: min(100%, max(420px, calc(116svh - 300px)));
+}
+.viewport.enlarged {
+  background: var(--well);
+}
+.board {
+  background: none;
+}
+.grid {
+  --gold-edge: color-mix(in srgb, var(--accent) 70%, var(--bg-solid));
+  --road-floor: color-mix(in srgb, var(--accent) 20%, var(--bg-solid));
+  background: var(--bg-solid);
+  box-shadow:
+    0 0 0 1px var(--bg-solid),
+    0 0 0 2px var(--gold-edge);
+}
+.axis {
+  color: var(--text-dim);
+}
+.cell,
+.chamber {
+  border-color: var(--bg-solid);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+.cell:not(.filled):after {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+.cell.filled,
+.chamber {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-card));
+  box-shadow: inset 0 0 0 clamp(1px, 0.3cqw, 2px) var(--gold-edge);
+}
+.cell.road {
+  background: var(--bg-card);
+  box-shadow: none;
+}
+.cell small {
+  background: var(--bg-solid);
+  color: var(--text);
+}
+.cell b {
+  background: var(--accent);
+  color: var(--bg-solid);
+}
+.cell.proposed {
+  --gold-edge: var(--accent-hover);
+  background: color-mix(in srgb, var(--accent) 40%, var(--bg-solid));
+  box-shadow: inset 0 0 0 2px var(--accent-hover);
+}
+.cell.upgrade {
+  background: color-mix(in srgb, var(--upgrade) 45%, var(--bg-solid));
+  box-shadow: inset 0 0 0 2px var(--upgrade);
+}
+.cell.upgrade small {
+  background: var(--upgrade);
+  color: #10202e;
+}
+.cell.protected .icon {
+  color: var(--match);
+  background: var(--bg-solid);
+}
+.chamber {
+  outline: 0;
+}
+.foyer:before {
+  border-color: var(--match);
+  background: radial-gradient(var(--match), var(--match-dim) 60%);
+  box-shadow: none;
+}
+.foyer span {
+  background: none;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+.cell.marked,
+.cell.amended,
+.cell.bossRoute.filled:not(.proposed, .road) {
+  background: color-mix(in srgb, var(--match) 26%, var(--bg-solid));
+}
+.cell.marked,
+.cell.bossRoute.filled:not(.proposed, .road) {
+  box-shadow: inset 0 0 0 2px var(--match);
+}
+.cell.marked b {
+  background: var(--match);
+  color: var(--bg-solid);
+}
+.cell.amended,
+.cell.bossRoute:not(.proposed),
+.cell.bossRoute .link {
+  --gold-edge: var(--match);
+  --road-floor: color-mix(in srgb, var(--match) 24%, var(--bg-solid));
+}
+.cell.bossRoute:not(.filled) {
+  border-color: var(--match);
+  background: color-mix(in srgb, var(--match) 12%, var(--bg-solid));
+}
+.cell.lost {
+  background: color-mix(in srgb, var(--danger) 24%, var(--bg-solid));
+  border-color: var(--danger);
+}
+.cell.lost .icon {
+  color: var(--danger);
+}
+.cell.isolated {
+  border-color: var(--warn);
+}
+.capture .cell.check,
+.capture-slots button.check {
+  background: color-mix(in srgb, var(--warn) 30%, var(--bg-solid));
+  box-shadow: inset 0 0 0 2px var(--warn);
+}
+.capture .cell.check b {
+  background: var(--warn);
+}
+
+/* Dialogs and pop-ups */
+dialog {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: 0 8px 32px #0008;
+}
+dialog::backdrop {
+  background: #0009;
+}
+dialog p {
+  margin: 8px 0;
+}
+dialog .primary,
+dialog > .pair,
+dialog > .secondary,
+dialog .tier,
+dialog .picker {
+  margin-top: 12px;
+}
+dialog .tier button {
+  min-width: 34px;
+  min-height: 30px;
+}
+.menulist button,
+.addmed {
+  min-height: 34px;
+}
+.addmed {
+  padding: 6px 0;
+}
+.atlas,
+.atlas > b,
+.vault-options b {
+  border-color: var(--border);
+}
+.vault-options button {
+  font-size: 12px;
+}
+.vault-options button.active b {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--bg-solid);
+}
+#farm input,
+#waystones select,
+.capture-edit select {
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--text);
+  font-size: 12px;
+}
+#waystones option,
+.capture-edit option {
+  background: var(--bg-card);
+}
+.capture-drop,
+.capture-reading {
+  border-color: var(--border);
+  background: var(--well);
+}
+.capture-reading::before {
+  border-color: var(--accent-dim);
+  border-right-color: var(--accent);
+}
+.capture-actions button {
+  margin: 0;
+  font-size: 12px;
+}
+#notice:not(:empty),
+#instructionDetail {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-hover);
+  color: var(--text);
+  font: 12px/1.45 var(--serif);
+}
+#notice:not(:empty) {
+  padding: 8px 14px;
+}
+@media (max-width: 800px) {
+  .bar,
+  .cta,
+  .capture-actions {
+    background: none;
+  }
+}

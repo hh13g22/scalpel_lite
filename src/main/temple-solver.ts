@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { ipcMain, protocol, screen } from 'electron'
+import { ipcMain, protocol, screen, type BrowserWindow } from 'electron'
 import type { OverlayAnchor } from '@shared/types'
 import { getGameBounds } from './desktop'
-import { registerSecondaryOverlay } from './windowing'
+import { registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
 /** The Temple Solver (github.com/HonorCodes/a-temple-solver) ships unmodified in
- *  src/renderer/public/temple-solver. It needs an origin of its own: module workers and
+ *  src/renderer/public/temple-solver, with temple-solver-skin.css on top. It needs an origin of its own: module workers and
  *  saved progress don't work from file://, and there it can't reach Scalpel's IPC. */
 export const TEMPLE_SCHEME = 'scalpel-temple'
 
@@ -28,16 +28,34 @@ export function templeFile(rawUrl: string): string | null {
   return /^(assets\/)?[\w-]+\.\w+$/.test(path) && extname(path) in CONTENT_TYPES ? path : null
 }
 
-export function registerTempleSolverProtocol(): void {
-  const root = process.env.ELECTRON_RENDERER_URL
-    ? join(process.cwd(), 'src/renderer/public/temple-solver')
-    : join(__dirname, '../renderer/temple-solver')
+/** Scalpel's own look goes on top: a style sheet the solver doesn't have, in the active theme's colours and font size. */
+const SKIN = 'scalpel-skin.css'
+const SKIN_LINK = `<link rel="stylesheet" href="./${SKIN}" /></head>`
+
+export function registerTempleSolverProtocol(theme: () => { vars: Record<string, string>; fontScale: number }): void {
+  const base = process.env.ELECTRON_RENDERER_URL
+    ? join(process.cwd(), 'src/renderer/public')
+    : join(__dirname, '../renderer')
+  const root = join(base, 'temple-solver')
   protocol.handle(TEMPLE_SCHEME, async (request) => {
     const file = templeFile(request.url)
-    const bytes = file && (await readFile(join(root, file)).catch(() => null))
+    const path = file === SKIN ? join(base, 'temple-solver-skin.css') : file && join(root, file)
+    const bytes = path && (await readFile(path).catch(() => null))
     if (!file || !bytes) return new Response('Not found', { status: 404 })
-    return new Response(bytes, {
-      headers: { 'content-type': CONTENT_TYPES[extname(file)], 'content-security-policy': CSP },
+    let body: BodyInit = bytes
+    if (file === 'index.html') body = bytes.toString().replace('</head>', SKIN_LINK)
+    if (file === SKIN) {
+      const { vars, fontScale } = theme()
+      const tokens = Object.entries(vars).map(([name, value]) => `${name}: ${value};`)
+      const css = bytes.toString().replace(/(font(?:-size)?: )(\d+)px/g, `$1calc($2px * ${fontScale})`)
+      body = `:root { ${tokens.join(' ')} }\n${css}`
+    }
+    return new Response(body, {
+      headers: {
+        'content-type': CONTENT_TYPES[extname(file)],
+        'content-security-policy': CSP,
+        'cache-control': 'no-store',
+      },
     })
   })
 }
@@ -53,13 +71,18 @@ export function templeAnchor(game: { width: number; height: number }): OverlayAn
   return { fracX: (1 - fracW) / 2, fracY: (1 - fracH) / 2, fracW, fracH }
 }
 
+let overlay: SecondaryOverlay | null = null
+
+/** The open solver window, which reloads its page when the theme or font size changes. */
+export const getTempleSolverWindow = (): BrowserWindow | null => overlay?.getWindow() ?? null
+
 /** Registers the window and returns the toggle the radial menu, hotkeys and Extras tab share. */
 export function registerTempleSolver(deps: {
   storedAnchor: () => OverlayAnchor | undefined
   onAnchorChanged: (anchor: OverlayAnchor) => void
   beforeShow: () => void
 }): () => void {
-  const overlay = registerSecondaryOverlay({
+  const solver = registerSecondaryOverlay({
     id: 'temple-solver',
     htmlEntry: 'temple-solver.html',
     // Esc closes the solver's own dialogs, so it must not also close the window.
@@ -80,9 +103,10 @@ export function registerTempleSolver(deps: {
       })
     },
   })
+  overlay = solver
   const toggle = (): void => {
-    if (!overlay.isVisible()) deps.beforeShow()
-    overlay.toggle()
+    if (!solver.isVisible()) deps.beforeShow()
+    solver.toggle()
   }
   ipcMain.on('temple-solver:toggle', toggle)
   return toggle

@@ -1,7 +1,7 @@
 {
   "name": "scalpel",
   "version": "1.1.0",
-  "forkVersion": "1.1.4-lite",
+  "forkVersion": "1.1.5-lite",
   "description": "Path of Exile's First Fourth-Party Tool",
   "author": "Scalpel",
   "license": "AGPL-3.0-only",
