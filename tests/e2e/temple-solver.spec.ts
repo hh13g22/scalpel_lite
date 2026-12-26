@@ -12,9 +12,11 @@ test('the radial menu opens the bundled Temple Solver, which solves a turn and e
   const slices = [{ id: 'temple', icon: 'Pyramid', label: 'Temple Solver', action }]
   const scalpel = await launchScalpelE2E({ seedConfig: { onboardingCompleted: true, radialMenu: { slices } } })
   try {
-    const opened = scalpel.app.waitForEvent('window')
     await scalpel.app.evaluate(({ ipcMain }) => void ipcMain.emit('radial:fire', {}, 'temple'))
-    const page = await opened
+    // The drag guide's window opens alongside it, in either order.
+    const find = () => scalpel.app.windows().find((w) => w.url().includes('temple-solver.html'))
+    await expect.poll(() => !!find()).toBe(true)
+    const page = find()!
     const solver = page.frameLocator('iframe')
     await expect(solver.getByRole('heading', { name: 'Temple Solver' })).toBeVisible()
 
