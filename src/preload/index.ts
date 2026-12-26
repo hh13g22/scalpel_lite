@@ -274,6 +274,7 @@ export const api = {
   reorderRegexPresets: (ids: string[]): Promise<import('@shared/types').RegexPreset[]> =>
     ipcRenderer.invoke('reorder-regex-presets', ids),
   regexRemoteApply: (presetId: string): void => ipcRenderer.send('regex-remote:apply', presetId),
+  toggleTempleSolver: (): void => ipcRenderer.send('temple-solver:toggle'),
   closeRegexRemote: (): void => ipcRenderer.send('regex-remote:close'),
   regexRemoteHandFocus: (): void => ipcRenderer.send('regex-remote:hand-focus'),
   regexRemoteContentHeight: (px: number): void => ipcRenderer.send('regex-remote:content-height', px),

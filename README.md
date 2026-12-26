@@ -21,6 +21,9 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
   - Chances come from poe2db spawn weights. Chaos Orb odds are exact: the removed mod's family can come back, which LazyPoe2's own calculation leaves out.
   - Shows which current mods a currency may remove, tier ranges, the odds of each tier on hover, and a short tip per currency, which can be hidden.
   - Needs the **advanced item copy** (Ctrl+Alt+C), which includes mod tiers and prefix/suffix headers.
+- **Temple Solver**: plan Atziri's Temple in a window over the game. Match your board (or paste a screenshot of the Temple Console), enter your cards, and it numbers what to place where.
+  - Open it from the radial menu, a hotkey or the Extra Features tab. The window can be moved and resized, and remembers both.
+  - The (!) button in its title bar explains the snake strategy.
 - **Security hardening**:
   - App windows can no longer navigate to, or open, websites inside the app; links open in your normal browser.
   - Only `https` links can be opened.
@@ -161,9 +164,13 @@ The craft view's engine and data come from [**LazyPoe2**](https://github.com/and
 
 Thank you to LazyPoe2 for doing the hard part.
 
+### Temple Solver
+
+The Temple Solver is [**a-temple-solver**](https://github.com/HonorCodes/a-temple-solver) by HonorCodes, licensed under the [Mozilla Public License 2.0](src/renderer/public/temple-solver/LICENSE). Its files are bundled unmodified in `src/renderer/public/temple-solver/`. To update it, copy the newer files over them.
+
 ### Scalpel
 
-[Scalpel](https://github.com/scalpelpoe/scalpel) itself is by Fred and its contributors. Everything outside the craft view is theirs.
+[Scalpel](https://github.com/scalpelpoe/scalpel) itself is by Fred and its contributors. Everything outside the craft view and the Temple Solver is theirs.
 
 ## Third-Party Software
 

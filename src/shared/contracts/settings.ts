@@ -94,6 +94,8 @@ export interface AppSettings {
   /** Regex Remote pad geometry, keyed `poe<version>:<generator>`. Top-level like
    *  plugin overlay geometry: a per-machine preference. Absent = slot default. */
   regexRemoteAnchors?: Record<string, OverlayAnchor>
+  /** Temple Solver window geometry. Absent = centred at its default size. */
+  templeSolverAnchor?: OverlayAnchor
   /** Radial menu ring config. Top-level (not profile-backed): the ring is a
    *  per-machine input preference, like plugin overlay geometry. */
   radialMenu?: RadialMenuSettings

@@ -9,7 +9,10 @@ import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
 import pluginsArt from '../../assets/extra-features/Plugin.png'
 import { m } from '@shared/paraglide/messages.js'
-import { ListCheckbox, Ranking } from '@icon-park/react'
+import { ListCheckbox, Pyramid, Ranking } from '@icon-park/react'
+import { RADIAL_MAX_SLICES, type RadialAction } from '@shared/contracts/radial'
+import { newSliceId } from '../../features/settings/tabs/radial/seed'
+import { defaultSliceIcon } from '../../shared/radial-icons'
 import { CampaignPoints } from './CampaignPoints'
 import { MapGrades } from './MapGrades'
 
@@ -27,7 +30,7 @@ interface Props {
   onHideTab: () => void
 }
 
-type AppMacroAction = 'toggleRegexRemote'
+type AppMacroAction = 'toggleRegexRemote' | 'toggleTempleSolver'
 
 export function ExtraFeaturesPanel({
   settings,
@@ -74,6 +77,14 @@ export function ExtraFeaturesPanel({
     update('appMacros', macros)
   }
 
+  const slices = settings.radialMenu?.slices ?? []
+  const templeOnRadial = slices.some((s) => s.action.kind === 'appmacro' && s.action.action === 'toggleTempleSolver')
+  const addTempleToRadial = (): void => {
+    const action: RadialAction = { kind: 'appmacro', action: 'toggleTempleSolver' }
+    const slice = { id: newSliceId(), icon: defaultSliceIcon(action), label: 'Temple Solver', action }
+    update('radialMenu', { ...settings.radialMenu, slices: [...slices, slice] })
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
@@ -86,6 +97,31 @@ export function ExtraFeaturesPanel({
         blurb={m.extras_map_grades_blurb()}
       >
         <MapGrades radialMenu={settings.radialMenu} update={update} />
+      </FeatureCard>
+
+      <FeatureCard
+        icon={<Pyramid size={22} theme="outline" fill="currentColor" />}
+        title={m.temple_title()}
+        blurb={m.temple_blurb()}
+      >
+        <HotkeyField
+          value={macroHotkey('toggleTempleSolver')}
+          onChange={(h) => setMacroHotkey('toggleTempleSolver', h)}
+        />
+        <div className="flex items-center gap-2">
+          <CardLink label={m.temple_open()} onClick={() => window.api.toggleTempleSolver()} />
+          {templeOnRadial ? (
+            <span className="text-[11px] text-text-dim">{m.temple_on_radial()}</span>
+          ) : slices.length >= RADIAL_MAX_SLICES ? (
+            <span className="text-[11px] text-danger">
+              {m.extras_map_grades_full({ max: RADIAL_MAX_SLICES, names: m.temple_title() })}
+            </span>
+          ) : (
+            <button onClick={addTempleToRadial} className="text-[11px] text-text-dim hover:text-text px-3 py-1.5">
+              {m.extras_map_grades_radial()}
+            </button>
+          )}
+        </div>
       </FeatureCard>
 
       <FeatureCard

@@ -1,6 +1,6 @@
 // Select and lock the profile before importing modules that read it at load time.
 import { IS_E2E } from './app/instance'
-import { app, crashReporter, ipcMain, screen, shell } from 'electron'
+import { app, crashReporter, ipcMain, protocol, screen, shell } from 'electron'
 import { externalLinkUrl } from '@shared/external-link'
 import { regexRemotePadId } from '@shared/regex-remote-generators'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
@@ -63,8 +63,9 @@ import { initMainLocale } from './locale'
 import { getLocale } from '@shared/paraglide/runtime.js'
 import { flushAll as flushPluginStorage } from './plugins/storage'
 import { registerCheatSheetProtocol } from './cheat-sheet-protocol'
-import { registerScalpelInternalProtocol, registerScalpelInternalSchemePrivileges } from './plugins/protocol'
-import { registerScalpelPluginProtocol, registerScalpelPluginSchemePrivileges } from './plugins/plugin-protocol'
+import { INTERNAL_SCHEME, registerScalpelInternalProtocol } from './plugins/protocol'
+import { PLUGIN_SCHEME, registerScalpelPluginProtocol } from './plugins/plugin-protocol'
+import { registerTempleSolver, registerTempleSolverProtocol, TEMPLE_SCHEME } from './temple-solver'
 import { getRegisteredPluginTabs } from './plugins/tab-registry'
 import { getInstalledPlugins } from './plugins/manager'
 import {
@@ -311,8 +312,13 @@ registerAllIpc({ store, isElevated, getAppWindow, showAppWindow, hideOverlay })
 
 // ---- Protocol scheme privileges (must run before app ready) ----------------
 
-registerScalpelInternalSchemePrivileges()
-registerScalpelPluginSchemePrivileges()
+// One call for all of them: a later call replaces the list the renderers were given.
+protocol.registerSchemesAsPrivileged(
+  [INTERNAL_SCHEME, PLUGIN_SCHEME, TEMPLE_SCHEME].map((scheme) => ({
+    scheme,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  })),
+)
 
 // ---- App lifecycle ---------------------------------------------------------
 
@@ -331,6 +337,7 @@ app.whenReady().then(() => {
   registerScalpelInternalProtocol()
   registerScalpelPluginProtocol()
   registerCheatSheetProtocol()
+  registerTempleSolverProtocol()
 
   onFilterLoaded(() => {
     getOverlayWindow()?.webContents.send('filter-changed')
@@ -455,6 +462,12 @@ app.whenReady().then(() => {
     } catch {}
   })
 
+  const toggleTempleSolver = registerTempleSolver({
+    storedAnchor: () => store.get('templeSolverAnchor'),
+    onAnchorChanged: (anchor) => store.set('templeSolverAnchor', anchor),
+    beforeShow: () => hideOverlay(),
+  })
+
   const dispatchAppMacro = (action: string, tag?: string, presetId?: string): void => {
     if (action === RADIAL_MACRO_ACTION) {
       toggleRadialMenu()
@@ -481,6 +494,10 @@ app.whenReady().then(() => {
     }
     if (action === 'closeOverlay') {
       hideOverlay()
+      return
+    }
+    if (action === 'toggleTempleSolver') {
+      toggleTempleSolver()
       return
     }
     if (action === 'toggleRegexRemote') {

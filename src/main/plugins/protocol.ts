@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, protocol } from 'electron'
 
-const SCHEME = 'scalpel-internal'
+export const INTERNAL_SCHEME = 'scalpel-internal'
 
 const KNOWN_MODULES = new Set(['sdk.js', 'react.js'])
 
@@ -13,7 +13,7 @@ export function internalAssetDir(): string {
 }
 
 export function registerScalpelInternalProtocol(): void {
-  protocol.handle(SCHEME, async (request) => {
+  protocol.handle(INTERNAL_SCHEME, async (request) => {
     const url = new URL(request.url)
     // url.hostname is the part after scheme://, e.g. "sdk.js" for scalpel-internal://sdk.js
     const name = url.hostname + (url.pathname === '/' ? '' : url.pathname.replace(/^\//, ''))
@@ -29,15 +29,4 @@ export function registerScalpelInternalProtocol(): void {
       headers: { 'content-type': 'application/javascript' },
     })
   })
-}
-
-// Must be called BEFORE app.whenReady(). registerSchemesAsPrivileged only takes
-// effect at the very start of the app lifecycle.
-export function registerScalpelInternalSchemePrivileges(): void {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
-    },
-  ])
 }

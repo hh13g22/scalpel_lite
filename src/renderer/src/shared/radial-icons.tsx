@@ -94,6 +94,7 @@ import {
   Power,
   PreviewClose,
   PreviewOpen,
+  Pyramid,
   Refresh,
   ReplayMusic,
   Right,
@@ -199,6 +200,7 @@ export const RADIAL_ICONS = {
   TrendingUp,
   TrendingDown,
   PreviewOpen,
+  Pyramid,
   PreviewClose,
   SortFour,
   SortThree,
@@ -333,6 +335,7 @@ const APP_MACRO_ICONS: Record<string, RadialIconName> = {
   useSavedRegex: 'Save',
   closeOverlay: 'CloseSmall',
   toggleRegexRemote: 'Components',
+  toggleTempleSolver: 'Pyramid',
 }
 
 /** The icon a NEW slice gets for an action, which is not the same question as

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, cleanup } from '@testing-library/react'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
 import { ExtraFeaturesPanel } from './ExtraFeaturesPanel'
 import type { RuntimeSettings } from '@shared/types'
@@ -12,6 +12,7 @@ beforeEach(() => {
     suspendHotkeys: vi.fn(),
     resumeHotkeys: vi.fn(),
     resetRegexRemotePositions: vi.fn(),
+    toggleTempleSolver: vi.fn(),
   }
 })
 
@@ -73,6 +74,30 @@ describe('ExtraFeaturesPanel', () => {
     const props = renderPanel()
     fireEvent.click(screen.getByRole('button', { name: /hide this tab/i }))
     expect(props.onHideTab).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the Temple Solver and puts it on the radial menu once', () => {
+    const other = { id: 'a', icon: 'Star', label: 'Audit', action: { kind: 'appmacro', action: 'openAudit' } }
+    const withSlices = (slices: unknown[]): RuntimeSettings =>
+      ({ ...baseSettings, radialMenu: { slices, scale: 1.2 } }) as unknown as RuntimeSettings
+    const props = renderPanel({ settings: withSlices([other]) })
+    const card = screen.getByText('Temple Solver').closest('[data-feature-card]') as HTMLElement
+    fireEvent.click(within(card).getByRole('button', { name: 'Open' }))
+    expect(window.api.toggleTempleSolver).toHaveBeenCalledTimes(1)
+    fireEvent.click(within(card).getByRole('button', { name: /add to radial menu/i }))
+    const added = expect.objectContaining({
+      icon: 'Pyramid',
+      label: 'Temple Solver',
+      action: { kind: 'appmacro', action: 'toggleTempleSolver' },
+    })
+    expect(props.update).toHaveBeenCalledWith('radialMenu', { scale: 1.2, slices: [other, added] })
+
+    cleanup()
+    renderPanel({ settings: withSlices([{ ...other, action: { kind: 'appmacro', action: 'toggleTempleSolver' } }]) })
+    expect(screen.getByText(/on your radial menu/i)).toBeInTheDocument()
+    cleanup()
+    renderPanel({ settings: withSlices(Array.from({ length: 8 }, (_, i) => ({ ...other, id: String(i) }))) })
+    expect(screen.getByText(/holds 8 slices/i)).toBeInTheDocument()
   })
 
   it('creates a new appMacro entry when binding a hotkey for a feature with no existing macro', () => {

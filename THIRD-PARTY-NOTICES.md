@@ -12,6 +12,13 @@ Scalpel includes the following third-party software and data:
 - Used for: Regex string generator tokens powering the regex tab.
 - Data synced into `src/shared/data/regex/vendor/`
 
+### Temple Solver (HonorCodes/a-temple-solver)
+
+- Source: https://github.com/HonorCodes/a-temple-solver (commit 4f2e075)
+- License: Mozilla Public License 2.0, included as `src/renderer/public/temple-solver/LICENSE`
+- Used for: The Temple Solver window. Its files are bundled unmodified in `src/renderer/public/temple-solver/`;
+  the snake strategy guide in the window's title bar summarises its README.
+
 ### RePoE map modifiers
 
 - Scalpel matches the [RePoE modifier data](https://repoe-fork.github.io/) to poe.re modifier IDs to display base map bonuses. The bundled table is `src/shared/data/regex/map-rewards.json`.

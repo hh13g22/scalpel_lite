@@ -11,6 +11,7 @@ export const APP_MACRO_DEFS = [
   { id: 'useSavedRegex', label: 'Use Saved Regex' },
   { id: 'closeOverlay', label: 'Close Overlay' },
   { id: 'toggleRegexRemote', label: 'Toggle Regex Remote' },
+  { id: 'toggleTempleSolver', label: 'Temple Solver' },
 ] as const
 
 export function generateClientCategoryId(): string {

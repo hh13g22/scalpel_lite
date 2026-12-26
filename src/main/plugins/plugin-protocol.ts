@@ -4,7 +4,7 @@ import { net, protocol } from 'electron'
 import { PLUGIN_ID_PATTERN } from './manifest-validator'
 import { pluginEntryPath } from './paths'
 
-const SCHEME = 'scalpel-plugin'
+export const PLUGIN_SCHEME = 'scalpel-plugin'
 
 /**
  * Parse a scalpel-plugin:// URL into the plugin id and the requested file.
@@ -24,7 +24,7 @@ export function parsePluginUrl(rawUrl: string): { id: string; file: 'plugin.js' 
   } catch {
     return null
   }
-  if (url.protocol !== `${SCHEME}:`) return null
+  if (url.protocol !== `${PLUGIN_SCHEME}:`) return null
   const id = url.hostname
   if (!PLUGIN_ID_PATTERN.test(id)) return null
   if (url.pathname !== '/plugin.js') return null
@@ -32,7 +32,7 @@ export function parsePluginUrl(rawUrl: string): { id: string; file: 'plugin.js' 
 }
 
 export function registerScalpelPluginProtocol(): void {
-  protocol.handle(SCHEME, async (request) => {
+  protocol.handle(PLUGIN_SCHEME, async (request) => {
     const parsed = parsePluginUrl(request.url)
     if (!parsed) {
       return new Response('Bad plugin URL', { status: 400 })
@@ -52,18 +52,7 @@ export function registerScalpelPluginProtocol(): void {
   })
 }
 
-/** Must be called BEFORE app.whenReady(); registerSchemesAsPrivileged only
- *  takes effect at the very start of the app lifecycle. */
-export function registerScalpelPluginSchemePrivileges(): void {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
-    },
-  ])
-}
-
 /** Build the import URL the renderer hands to dynamic `import()`. */
 export function pluginEntryUrl(pluginId: string): string {
-  return `${SCHEME}://${pluginId}/plugin.js`
+  return `${PLUGIN_SCHEME}://${pluginId}/plugin.js`
 }

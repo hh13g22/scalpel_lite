@@ -12,6 +12,7 @@
       "tests/**/*.ts",
       "playwright.electron.config.ts",
       "!src/shared/data/regex/vendor",
+      "!src/renderer/public",
       "!src/shared/paraglide"
     ]
   },
