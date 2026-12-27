@@ -6,7 +6,7 @@ import { getGameBounds } from './desktop'
 import { registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
 /** The Temple Solver (github.com/HonorCodes/a-temple-solver) ships unmodified in
- *  src/renderer/public/temple-solver, with temple-solver-skin.css on top. It needs an origin of its own: module workers and
+ *  src/renderer/public/temple-solver, with temple-solver-skin.css and -drag.mjs on top. It needs an origin of its own: module workers and
  *  saved progress don't work from file://, and there it can't reach Scalpel's IPC. */
 export const TEMPLE_SCHEME = 'scalpel-temple'
 
@@ -44,6 +44,8 @@ export function registerTempleSolverProtocol(theme: () => { vars: Record<string,
     if (!file || !bytes) return new Response('Not found', { status: 404 })
     let body: BodyInit = bytes
     if (file === 'index.html') body = bytes.toString().replace('</head>', SKIN_LINK)
+    if (file === 'app.mjs')
+      body = `${bytes.toString()}\n${await readFile(join(base, 'temple-solver-drag.mjs'), 'utf8')}`
     if (file === SKIN) {
       const { vars, fontScale } = theme()
       const tokens = Object.entries(vars).map(([name, value]) => `${name}: ${value};`)

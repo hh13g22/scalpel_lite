@@ -709,6 +709,35 @@ summary {
   background: var(--warn);
 }
 
+/* What the room blocks do, and dragging them (temple-solver-drag.mjs) */
+.controls .picker:has([data-act^='offer:'])::before,
+.controls .picker:has([data-act^='brush:'])::before {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.controls .picker:has([data-act^='offer:'])::before {
+  content: 'Click a room to add it to your cards. Drag it onto the board if it is already in your temple.';
+}
+.controls .picker:has([data-act^='brush:'])::before {
+  content: 'Drag a room onto the board, or click it and then its tiles. Drag rooms on the board to move them.';
+}
+.grid .cell.dropTarget {
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 3px var(--accent-hover);
+}
+.dragGhost {
+  position: fixed;
+  top: -20px;
+  left: -20px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+
 /* Dialogs and pop-ups */
 dialog {
   padding: 14px;

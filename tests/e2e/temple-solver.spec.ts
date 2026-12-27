@@ -24,8 +24,42 @@ test('the radial menu opens the bundled Temple Solver, which solves a turn and e
     const frame = page.frames().find((f) => f.url().startsWith('scalpel-temple:'))!
     expect(await frame.evaluate(() => innerWidth > 800 && innerHeight > 760)).toBe(true)
 
-    for (const act of ['demo', 'load:demo', 'lock', 'solve'])
-      await solver.locator(`[data-act="${act}"]`).first().click()
+    const press = (act: string) => solver.locator(`[data-act="${act}"]`).first().click()
+    const tile = (i: number) => solver.locator(`[data-act="cell:${i}"]`)
+    const drag = (act: string, to: number) => solver.locator(`.controls [data-act="${act}"]`).dragTo(tile(to))
+    await press('demo')
+    await press('load:demo')
+
+    // Rooms drag onto the board, around it (swapping when the tile is taken), and never onto the entrance.
+    await drag('brush:armoury', 0)
+    await expect(tile(0)).toHaveAttribute('title', /^A1 · Armoury I/)
+    await tile(0).dragTo(tile(2))
+    await expect(tile(2)).toHaveAttribute('title', /^C1 · Armoury I/)
+    await expect(tile(0)).toHaveAttribute('title', /^A1 · Empty/)
+    await tile(2).dragTo(tile(33))
+    await expect(tile(33)).toHaveAttribute('title', /^G4 · Armoury I/)
+    await expect(tile(2)).toHaveAttribute('title', /^C1 · Treasure Vault/)
+    await tile(2).dragTo(tile(76))
+    await expect(tile(76)).toHaveAttribute('title', /^E9 · Path/)
+    await drag('brush:path', 0)
+    await solver.locator('[data-act="oriented:5"]').click()
+    await expect(tile(0)).toHaveAttribute('title', /^A1 · Path/)
+
+    // While planning, a click still adds a card and a drag still goes to the board.
+    await press('lock')
+    await press('offer:garrison')
+    await expect(solver.locator('#hand')).toContainText('Room cards 7')
+    await drag('offer:garrison', 1)
+    await expect(tile(1)).toHaveAttribute('title', /^B1 · Garrison I/)
+    await expect(solver.locator('#hand')).toContainText('Room cards 7')
+    await tile(1).dragTo(tile(3))
+    await expect(tile(3)).toHaveAttribute('title', /^D1 · Garrison I/)
+
+    // One undo per drag, back to the example.
+    for (let i = 0; i < 8; i++) await press('undo')
+    await expect(solver.getByText('18 / 81 tiles')).toBeVisible()
+    await press('lock')
+    await press('solve')
     await expect(solver.getByText('Place in this order')).toBeVisible({ timeout: 10_000 })
 
     // Progress can be saved, and nothing leaves the PC or reaches Scalpel's own API.
