@@ -1132,7 +1132,7 @@
   "temple_guide_title": "Snake strategy",
   "temple_guide_close": "Close",
   "temple_guide_intro": "Build one long chain of rooms from the entrance (E9) to the Architect, leave him alive, and clear the same rooms every run. Each run costs 6 Energised Crystals.",
-  "temple_guide_first": "First get all 36 Temple Atlas points, reduced destabilisation early. The solver has Snake on by default (Menu → Settings).",
+  "temple_guide_first": "First get all 36 Temple Atlas points: switch on Atziri rush. Then switch on Clear temple until the board is clean, and only then Snake.",
   "temple_guide_build": "Build the snake",
   "temple_guide_build_1": "Lay temporary Paths from E9 through E8 and B8 up to B2, then place an Armoury at B1.",
   "temple_guide_build_2": "Follow the edges: alternate Smithies and Golem Works on one side, and put Spymasters before Commanders on the other.",
@@ -1144,8 +1144,11 @@
   "temple_guide_keep_2": "Add spare dead-end rooms in the middle so random losses hit them instead. Use Juatalotli's Medallion on a room you can't afford to lose.",
   "temple_guide_keep_3": "In rooms you want to keep, don't use the device (infuser, corrupter, altar) and don't open a Treasure Vault's central chest.",
   "temple_guide_keep_4": "Don't stack one room type: only your three best copies count in full, and extra copies give less.",
+  "temple_guide_keep_5": "Never let the snake touch itself. A loop lets the game destroy rooms in the middle of the chain, and that can't be repaired. The solver warns you when it happens.",
+  "temple_guide_keep_6": "Take no special rooms (vaults and the like). One stays on its tile until you connect it and finish that run.",
+  "temple_guide_keep_7": "Never upgrade an Alchemy Lab to tier III, and keep about one spare room for every seven in the chain, left of the entrance.",
   "temple_guide_turn": "Each turn in the solver",
-  "temple_guide_turn_1": "Match your board and cards. Quickest way: screenshot the Temple Console (Win+Shift+S), click the solver and press Ctrl+V.",
-  "temple_guide_turn_2": "Press Solve turn, place the numbered cards in game, then mark the turn as done.",
-  "temple_guide_turn_3": "After the run, tap the rooms you lost so the next plan repairs the chain."
+  "temple_guide_turn_1": "Open the Temple Console in PoE2 and press Read from game. It reads your board, cards and medallions and shows where each card goes. The picture is thrown away after reading.",
+  "temple_guide_turn_2": "Place the numbered cards and run the temple. The checklist says which bosses to kill. After the Architect, open his console, select a card so the tiles light up, and press Read from game to see where his rewards go.",
+  "temple_guide_turn_3": "Close the temple, open the Temple Console again and press Read from game. It finds the rooms you lost and plans your next cards. You can also paste a screenshot with Ctrl+V."
 }

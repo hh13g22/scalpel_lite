@@ -1132,7 +1132,7 @@
   "temple_guide_title": "蛇形策略",
   "temple_guide_close": "关闭",
   "temple_guide_intro": "从入口（E9）到建筑师连成一条长长的房间链，不要击杀他，每次都清理同一批房间。每次进入消耗 6 个充能水晶。",
-  "temple_guide_first": "先拿满 36 点神庙异界天赋，优先点降低失稳的天赋。规划器默认开启 Snake（Menu → Settings）。",
+  "temple_guide_first": "先拿满 36 点神庙异界天赋：打开 Atziri rush。然后打开 Clear temple 直到棋盘清空，最后才打开 Snake。",
   "temple_guide_build": "搭建蛇形",
   "temple_guide_build_1": "从 E9 经 E8、B8 铺设临时道路（Path）到 B2，然后在 B1 放置 Armoury。",
   "temple_guide_build_2": "沿边缘推进：一侧交替放置 Smithy 和 Golem Works，另一侧先放 Spymaster 再放 Commander。",
@@ -1144,8 +1144,11 @@
   "temple_guide_keep_2": "在中间添加多余的末端房间，让随机损失落在它们身上。对不能失去的房间使用 Juatalotli 徽章。",
   "temple_guide_keep_3": "在想保留的房间里不要使用装置（灌注、腐化、祭坛），也不要打开 Treasure Vault 中央的宝箱。",
   "temple_guide_keep_4": "不要堆叠同一种房间：只有最好的三个完全生效，多出的收益递减。",
+  "temple_guide_keep_5": "绝不要让蛇形碰到自己。形成环路后，游戏可能摧毁链条中间的房间，而且无法修复。出现环路时规划器会提醒你。",
+  "temple_guide_keep_6": "不要拿特殊房间（各种宝库等）。它会一直占着那一格，直到你把它连通并完成那一次神庙。",
+  "temple_guide_keep_7": "不要把 Alchemy Lab 升到 III 阶。链条每七个房间左右就在入口左侧留一个多余的房间。",
   "temple_guide_turn": "每回合的操作",
-  "temple_guide_turn_1": "对照棋盘和卡牌。最快的方法：截取神庙控制台（Win+Shift+S），点击规划器后按 Ctrl+V。",
-  "temple_guide_turn_2": "点击 Solve turn，在游戏中按编号放置卡牌，然后标记本回合完成。",
-  "temple_guide_turn_3": "结束后点选失去的房间，下一次规划会修复房间链。"
+  "temple_guide_turn_1": "在 PoE2 中打开神庙控制台，然后点击 Read from game。它会读取你的棋盘、卡牌和徽章，并显示每张卡牌该放在哪里。截图读取后即删除。",
+  "temple_guide_turn_2": "按编号放置卡牌，然后进入神庙。清单会告诉你该击杀哪些首领。击杀建筑师后，打开他的控制台，选中一张卡牌让格子亮起，再点击 Read from game，查看奖励该放在哪里。",
+  "temple_guide_turn_3": "关闭神庙，再次打开神庙控制台并点击 Read from game。它会找出你失去的房间，并规划下一批卡牌。也可以用 Ctrl+V 粘贴截图。"
 }

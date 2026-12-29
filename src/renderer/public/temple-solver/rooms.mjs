@@ -53,7 +53,7 @@ export const rooms = {
   ),
   synth: room(
     'Synthflesh Lab',
-    'Increases experience from monsters and converts adjacent Garrisons into Transcendent Barracks.',
+    'Increases experience from monsters and converts adjacent tier I Garrisons into Transcendent Barracks.',
     [{ experience: 10 }, { experience: 20 }, { experience: 30 }, { experience: 35 }],
     ['garrison', 'legion', 'transcendent', 'surgeon'],
     ['surgeon'],
@@ -116,7 +116,7 @@ export const rooms = {
     'Adds monster item rarity. Nearby rooms determine the chests. Opening the central vault costs the room.',
     [{ rarity: 25 }],
   ),
-  sacrificial: room('Sacrifice Room', 'Removes an eligible room to upgrade the Sacrificial Chamber.'),
+  sacrificial: room('Sacrifice Room', 'Removes one tile that nothing else hangs on and raises the Sacrificial Chamber by a tier.'),
   architect: room("Architect's Chamber", 'Defeat the Architect to unlock the console for restricted rooms.'),
   access: room(
     'Royal Access Chamber',

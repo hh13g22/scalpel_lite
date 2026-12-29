@@ -1,4 +1,4 @@
-import { medallionRooms, offered } from './rooms.mjs'
+import { medallionRooms, offered, restricted } from './rooms.mjs'
 import { tile } from './engine.mjs'
 
 const directions = [
@@ -256,7 +256,8 @@ function incompleteBag(image, geometry, positions) {
   const center = y + 8 * dy
   if (center < 1.4 * dx || center + 5.8 * dx >= image.h) return true
   const end = Math.max(...positions.map((p) => p.x))
-  if (Math.abs(image.w - end - dx * 1.15) > dx * 0.23) return true
+  const margin = image.w - end
+  if (margin < dx * 3.1 && Math.abs(margin - dx * 1.15) > dx * 0.23) return true
   const backdrop = []
   for (let i = Math.max(0, Math.round(center - 2 * dx)); i < center - 1.4 * dx; i++) {
     for (let j = Math.round(end + 0.76 * dx); j < Math.min(image.w, end + 1.07 * dx); j++)
@@ -307,12 +308,20 @@ export function readTrays(image, geometry, templates, bestMatch) {
       ? []
       : cardSlots.map((position) => {
           const { x, y, size } = position
-          const [id, score] = roomIcon(x, y, size / 2.2)
-          if (score > 0.6) return offered.includes(id) || id === 'sacrificial' ? tile(id) : null
+          const [id, score, lead] = roomIcon(x, y, size / 2.2)
+          if (score > 0.6) return restricted.includes(id) && lead < 0.05 ? null : tile(id)
           if (score > 0.54) return null
           const mask = pathMask(image, position)
           return mask ? tile('path', 1, mask) : null
         })
+  const known = cards.filter(Boolean)
+  const rewards = known.filter((c) => restricted.includes(c.id)).length > known.length / 2
+  const allowed = rewards ? restricted : [...offered, 'sacrificial']
+  const column = tray(
+    cards.map((c) => (allowed.includes(c?.id) ? c : null)),
+    cardSlots,
+    partialHand,
+  )
   function readMedallion({ x, y, size }) {
     const dx = size / 1.82
     const sizes = [1.74, 1.8, 1.86, 1.92, 1.98].map((r) => r * dx)
@@ -330,7 +339,8 @@ export function readTrays(image, geometry, templates, bestMatch) {
   const slots = medallionFrames(image, geometry, readMedallion)
   const inventory = slots.map(readMedallion)
   return {
-    hand: tray(cards, cardSlots, partialHand),
+    hand: rewards ? null : column,
+    rewards: rewards ? column : null,
     inventory: tray(inventory, slots, incompleteBag(image, geometry, slots)),
   }
 }

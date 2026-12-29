@@ -62,6 +62,17 @@ test('the radial menu opens the bundled Temple Solver, which solves a turn and e
     await press('solve')
     await expect(solver.getByText('Place in this order')).toBeVisible({ timeout: 10_000 })
 
+    // One goal at a time; without the game, Read from game says so.
+    const goal = (id: string) => solver.locator(`[data-act="aim:${id}"][role="switch"]`)
+    await goal('clear').click()
+    await expect(goal('clear')).toHaveAttribute('aria-checked', 'true')
+    await expect(goal('snake')).toHaveAttribute('aria-checked', 'false')
+    await goal('snake').click()
+    await expect(goal('clear')).toHaveAttribute('aria-checked', 'false')
+    await solver.locator('nav [data-act="game"]').click()
+    await expect(solver.locator('#modal')).toContainText('No picture of the game')
+    await solver.locator('#modal').press('Escape')
+
     // Progress can be saved, and nothing leaves the PC or reaches Scalpel's own API.
     expect(await frame.evaluate(() => (localStorage.setItem('probe', '1'), localStorage.getItem('probe')))).toBe('1')
     expect(await frame.evaluate(PROBE)).toBe('blocked')

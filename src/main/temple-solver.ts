@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { ipcMain, protocol, screen, type BrowserWindow } from 'electron'
+import { ipcMain, nativeImage, protocol, screen, type BrowserWindow } from 'electron'
 import type { OverlayAnchor } from '@shared/types'
 import { getGameBounds } from './desktop'
+import { captureGameWindowResult } from './screen-capture/capture'
 import { registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
 /** The Temple Solver (github.com/HonorCodes/a-temple-solver) ships unmodified in
- *  src/renderer/public/temple-solver, with temple-solver-skin.css and -drag.mjs on top. It needs an origin of its own: module workers and
+ *  src/renderer/public/temple-solver, with the temple-solver-*.css and .mjs files beside it on top. It needs an origin of its own: module workers and
  *  saved progress don't work from file://, and there it can't reach Scalpel's IPC. */
 export const TEMPLE_SCHEME = 'scalpel-temple'
 
@@ -31,6 +32,30 @@ export function templeFile(rawUrl: string): string | null {
 /** Scalpel's own look goes on top: a style sheet the solver doesn't have, in the active theme's colours and font size. */
 const SKIN = 'scalpel-skin.css'
 const SKIN_LINK = `<link rel="stylesheet" href="./${SKIN}" /></head>`
+/** Scalpel's additions run inside the solver's own module, so they share its board and functions. */
+const ADDITIONS = ['temple-solver-modes.mjs', 'temple-solver-drag.mjs']
+const GAME_SHOT = 'game.png'
+
+/** Scalpel's files sit beside the solver's folder on disk; the page sees them in it as scalpel-*. */
+export const fromPage = (source: string): string =>
+  source.replace(/'\.\/temple-solver\//g, "'./").replace(/'\.\/temple-solver-/g, "'./scalpel-")
+
+/** A picture of PoE2 for the solver to read, or why there is none. It only ever exists in memory.
+ *  The solver covers the game, so its window sits this one out. */
+export async function shootGame(): Promise<Buffer | string> {
+  const win = getTempleSolverWindow()
+  if (!getGameBounds()) return 'bounds'
+  win?.setContentProtection(true)
+  try {
+    // Asked for from a window that only shows over the game, so the game is what is behind it.
+    const grab = await captureGameWindowResult({ skipFocusGate: true, maxHeight: 2160 })
+    if (!grab.frame) return grab.failure
+    const { data, width, height } = grab.frame
+    return nativeImage.createFromBitmap(data, { width, height }).toPNG()
+  } finally {
+    win?.setContentProtection(false)
+  }
+}
 
 export function registerTempleSolverProtocol(theme: () => { vars: Record<string, string>; fontScale: number }): void {
   const base = process.env.ELECTRON_RENDERER_URL
@@ -39,13 +64,23 @@ export function registerTempleSolverProtocol(theme: () => { vars: Record<string,
   const root = join(base, 'temple-solver')
   protocol.handle(TEMPLE_SCHEME, async (request) => {
     const file = templeFile(request.url)
-    const path = file === SKIN ? join(base, 'temple-solver-skin.css') : file && join(root, file)
+    if (file === GAME_SHOT && request.method === 'POST') {
+      const shot = await shootGame()
+      const headers = { 'cache-control': 'no-store', 'content-type': 'image/png' }
+      if (typeof shot === 'string') return new Response(shot, { status: 503 })
+      return new Response(new Uint8Array(shot), { headers })
+    }
+    const own = file?.startsWith('scalpel-') && file.replace('scalpel-', 'temple-solver-')
+    const path = own ? join(base, own) : file && join(root, file)
     const bytes = path && (await readFile(path).catch(() => null))
     if (!file || !bytes) return new Response('Not found', { status: 404 })
     let body: BodyInit = bytes
     if (file === 'index.html') body = bytes.toString().replace('</head>', SKIN_LINK)
-    if (file === 'app.mjs')
-      body = `${bytes.toString()}\n${await readFile(join(base, 'temple-solver-drag.mjs'), 'utf8')}`
+    if (own && extname(file) === '.mjs') body = fromPage(bytes.toString())
+    if (file === 'app.mjs') {
+      const added = await Promise.all(ADDITIONS.map((name) => readFile(join(base, name), 'utf8')))
+      body = [bytes.toString(), ...added.map(fromPage)].join('\n')
+    }
     if (file === SKIN) {
       const { vars, fontScale } = theme()
       const tokens = Object.entries(vars).map(([name, value]) => `${name}: ${value};`)

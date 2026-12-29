@@ -1,6 +1,7 @@
 import { adj, direction, reachable } from './connections.mjs'
 
 const pitch = 6 / 7
+const entranceTile = 76
 
 function diamondFraction({ w, h, pixels }, cx, cy, dx, dy, inner, match) {
   if (cx < dx || cy < dy || cx + dx >= w || cy + dy >= h) return
@@ -19,33 +20,77 @@ function diamondFraction({ w, h, pixels }, cx, cy, dx, dy, inner, match) {
   return hits / samples
 }
 
-export function pathConflicts(image, geometry, board, hand) {
-  if (!board || !hand || hand.partial || !hand.items.some((c) => c?.id === 'path')) return {}
+function selectedCard(image, { items, positions }) {
   const gold = (r, g, b) => r > 135 && g > 90 && b < g * 0.8
-  const selected = hand.positions.flatMap(({ x, y, size }, i) =>
-    diamondFraction(image, x, y, size * 0.64, size * 0.55, 0.58, gold) > 0.05 ? [i] : [],
+  const frames = positions.map(({ x, y, size }) =>
+    diamondFraction(image, x, y, size * 0.64, size * 0.55, 0.58, gold),
   )
-  const card = hand.items[selected[0]]
-  if (selected.length !== 1 || card?.id !== 'path') return {}
+  const [brightest, next = 0.075] = [...frames].sort((a, b) => b - a)
+  return brightest > Math.max(0.05, 1.6 * next) ? items[frames.indexOf(brightest)] : null
+}
+
+export function readRebuilt(image, geometry, board, hand) {
+  const card = board && hand && selectedCard(image, hand)
+  if (card?.id !== 'path') return {}
   const { x, y, dx, dy } = geometry
   const active = reachable(board)
   const green = (r, g, b) => g > r + 6 && g > b + 7
-  const blocked = {}
-  let highlighted = 0
+  const rebuilt = new Set()
+  const lit = []
   for (let i = 0; i < 81; i++) {
     if (board[i] !== null) continue
     const cx = x + ((i % 9) - Math.floor(i / 9)) * dx
     const cy = y + ((i % 9) + Math.floor(i / 9)) * dy
     const color = diamondFraction(image, cx, cy, dx * 0.94, dy * 0.94, 0, green)
-    const sources = adj[i].filter((j) => active.has(j) && board[j].id === 'path' && card.mask & direction(i, j))
-    if (color > 0.06) {
-      if (!sources.length) return {}
-      highlighted++
-    } else if (color < 0.01 && sources.length === 1 && sources[0] !== 76) {
-      blocked[sources[0]] = i
+    const facing = adj[i].filter((j) => card.mask & direction(i, j) && (board[j] === undefined || board[j]?.id === 'path'))
+    if (color > 0.06) lit.push(facing)
+    else if (color < 0.01) for (const j of facing) if (active.has(j)) rebuilt.add(j)
+  }
+  const sources = lit.map((facing) => facing.filter((j) => !rebuilt.has(j)))
+  const plausible = !rebuilt.has(entranceTile) && sources.every((left) => left.length)
+  if (!plausible || (lit.length < 3 && !sources.some((left) => left.includes(entranceTile)))) return {}
+  const facts = Object.fromEntries([...rebuilt].map((j) => [j, { converted: true }]))
+  for (const [j, ...others] of sources)
+    if (!others.length && j !== entranceTile && active.has(j)) facts[j] = { converted: false, proven: true }
+  return facts
+}
+
+function rimLight({ w, h, pixels }, cx, cy, dx, dy) {
+  let green = 0
+  let tint = 0
+  let samples = 0
+  let hidden = 0
+  for (let y = Math.ceil(cy - dy * 0.92); y <= cy + dy * 0.92; y++) {
+    const v = Math.abs(y - cy) / dy
+    for (let x = Math.ceil(cx - dx * 0.92); x <= cx + dx * 0.92; x++) {
+      if (v + Math.abs(x - cx) / dx < 0.84 || v + Math.abs(x - cx) / dx > 0.92) continue
+      if (x < 0 || y < 0 || x >= w || y >= h) {
+        hidden++
+        continue
+      }
+      const k = 4 * (y * w + x)
+      green += pixels[k + 1]
+      tint += pixels[k + 1] - pixels[k + 2]
+      samples++
     }
   }
-  return highlighted >= 3 ? blocked : {}
+  return samples > hidden ? { green: green / samples, tint: tint / samples } : null
+}
+
+export function readLit(image, geometry, board, offered = []) {
+  const { x, y, dx, dy } = geometry
+  const rims = Object.keys(board).flatMap((key) => {
+    const i = Number(key)
+    const rim = rimLight(image, x + ((i % 9) - Math.floor(i / 9)) * dx, y + ((i % 9) + Math.floor(i / 9)) * dy, dx, dy)
+    return rim && board[i]?.id !== 'path' ? [{ i, ...rim }] : []
+  })
+  if (!rims.length) return []
+  const middle = (key) => rims.map((rim) => rim[key]).sort((a, b) => a - b)[Math.floor(rims.length / 2)]
+  const [green, tint] = [middle('green'), middle('tint')]
+  return rims.flatMap((rim) => {
+    if (board[rim.i] && !offered.includes(board[rim.i].id)) return []
+    return rim.green > green * 1.5 && rim.tint > tint + 6 ? [rim.i] : []
+  })
 }
 
 function diagonalEdges({ w, h, g }) {
@@ -193,10 +238,24 @@ function entrance(image, x, y, dx, dy) {
   return ring >= 24
 }
 
-export function locateBoard(image, templates, bestMatch) {
-  const edges = diagonalEdges(image)
-  const step = period(edges, Math.floor(Math.min(image.w, image.h) / 3))
-  if (!step) return null
+function shrink({ w, h, g }, ratio) {
+  const [width, height] = [Math.floor(w * ratio), Math.floor(h * ratio)]
+  const columns = Array.from({ length: width + 1 }, (_, i) => Math.round(i / ratio))
+  const rows = Array.from({ length: height + 1 }, (_, i) => Math.round(i / ratio))
+  const small = new Float32Array(width * height)
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0
+      for (let j = rows[y]; j < rows[y + 1]; j++) {
+        for (let i = columns[x]; i < columns[x + 1]; i++) sum += g[j * w + i]
+      }
+      small[y * width + x] = sum / ((rows[y + 1] - rows[y]) * (columns[x + 1] - columns[x]))
+    }
+  }
+  return { w: width, h: height, g: small }
+}
+
+function anchorBoard(image, edges, step, marker, bestMatch) {
   const rows = axisOrigin(edges[0], step)
   const columns = axisOrigin(edges[1], step)
   if (Math.min(rows.strong, columns.strong) < 5) return null
@@ -205,9 +264,6 @@ export function locateBoard(image, templates, bestMatch) {
   const x = (columns.pos - rows.pos + image.w) / 2
   const y = ((columns.pos + rows.pos - image.w) * pitch) / 2
   calibrate(image, x, y, dx, dy)
-  const marker = templates.filter((t) => t.name === 'Atziri')
-  const sizes = [0.73, 0.77, 0.8, 0.83, 0.87].map((f) => f * dx)
-  const radius = Math.max(2, Math.ceil(dx * 0.075))
   let fallback = null
   for (let off = 0; off <= 2; off++) {
     for (let r = -off; r <= off; r++) {
@@ -215,15 +271,94 @@ export function locateBoard(image, templates, bestMatch) {
         if (Math.max(Math.abs(c), Math.abs(r)) !== off) continue
         const origin = { x: x + (c - r) * dx, y: y + (c + r) * dy, dx, dy }
         if (!fallback && entrance(image, origin.x - 5 * dx, origin.y + 13 * dy, dx, dy)) fallback = origin
-        const mx = origin.x + 5 * dx
-        const my = origin.y + 3 * dy
-        if (mx < dx * 0.5 || my < dy * 0.5 || mx > image.w - dx * 0.5 || my > image.h - dy * 0.5) continue
-        const [, score] = bestMatch(image, marker, mx, my, sizes, radius)
-        if (score > 0.53) return origin
+        if (findPortrait(image, origin, marker, bestMatch, 0.075)?.score > 0.53)
+          return centerBoard(image, origin, marker, bestMatch)
       }
     }
   }
-  return fallback
+  return fallback && centerBoard(image, fallback, marker, bestMatch)
+}
+
+function findPortrait(image, { x, y, dx, dy }, marker, bestMatch, radius) {
+  const [px, py] = [x + 5 * dx, y + 3 * dy]
+  if (px < dx * 0.5 || py < dy * 0.5 || px > image.w - dx * 0.5 || py > image.h - dy * 0.5) return null
+  const sizes = [0.73, 0.77, 0.8, 0.83, 0.87].map((f) => f * dx)
+  const [, score, col, row] = bestMatch(image, marker, px, py, sizes, Math.max(2, Math.ceil(dx * radius)))
+  return { score, x: col - px - dx * 0.01, y: row - py + dx * 0.013 }
+}
+
+function centerBoard(image, board, marker, bestMatch) {
+  const { x, y, dx, dy } = board
+  const portrait = findPortrait(image, board, marker, bestMatch, 0.16)
+  const off = portrait?.score > 0.7 && Math.hypot(portrait.x, portrait.y) > dx * 0.045
+  if (!off) return board
+  const centered = { x: x + portrait.x, y: y + portrait.y, dx, dy }
+  calibrate(image, centered.x, centered.y, dx, dy)
+  return centered
+}
+
+export function locateBoard(image, templates, bestMatch) {
+  const edges = diagonalEdges(image)
+  const step = period(edges, Math.floor(Math.min(image.w, image.h) / 3))
+  if (!step) return null
+  const marker = templates.filter((t) => t.name === 'Atziri')
+  const board = anchorBoard(image, edges, step, marker, bestMatch)
+  if (board || step < 80) return board
+  const ratio = 70 / step
+  const draft = locateBoard(shrink(image, ratio), templates, bestMatch)
+  if (!draft || Math.abs(draft.dx - 35) > 1) return null
+  const [x, y, dx] = [draft.x / ratio, draft.y / ratio, step / 2]
+  calibrate(image, x, y, dx, dx * pitch)
+  return centerBoard(image, { x, y, dx, dy: dx * pitch }, marker, bestMatch)
+}
+
+const stoneShares = [0.1, 0.25, 0.5, 0.75, 0.9, 0.95]
+const stoneLight = [11, 16, 23, 32, 42, 50]
+
+export function readStone({ g, w, h }, { x, y, dx, dy }) {
+  const samples = []
+  for (let k = 0; k < 9; k++) {
+    for (const [col, row] of [
+      [k, -1],
+      [k, 9],
+      [-1, k],
+      [9, k],
+    ]) {
+      if ((row === -1 && k > 2) || (row === 9 && k > 2 && k < 6)) continue
+      const cx = x + (col - row) * dx
+      const cy = y + (col + row) * dy
+      if (cx < dx || cy < dy || cx >= w - dx || cy >= h - dy) continue
+      for (let v = -12; v <= 12; v++) {
+        for (let u = Math.abs(v) - 12; u <= 12 - Math.abs(v); u++)
+          samples.push(g[Math.round(cy + (v / 20) * dy) * w + Math.round(cx + (u / 20) * dx)])
+      }
+    }
+  }
+  if (samples.length < 2000) return null
+  samples.sort((a, b) => a - b)
+  const seen = stoneShares.map((share) => samples[Math.floor(share * samples.length)])
+  return { seen, off: seen[2] < 17 || seen[2] > 32 }
+}
+
+export function evenLight({ w, h, pixels }, stone) {
+  const seen = stone.seen.slice()
+  for (let i = 1; i < seen.length; i++) seen[i] = Math.max(seen[i], seen[i - 1] + 0.5)
+  const slope = (a, b) => (stoneLight[b] - stoneLight[a]) / (seen[b] - seen[a])
+  const last = seen.length - 1
+  const curve = Uint8ClampedArray.from({ length: 256 }, (_, level) => {
+    const i = seen.findIndex((v) => level < v)
+    if (i === 0) return stoneLight[0] - (seen[0] - level) * slope(0, 1)
+    if (i < 0) return stoneLight[last] + (level - seen[last]) * slope(2, last)
+    return stoneLight[i - 1] + (level - seen[i - 1]) * slope(i - 1, i)
+  })
+  const data = new Uint8ClampedArray(pixels.length)
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = curve[pixels[i]]
+    data[i + 1] = curve[pixels[i + 1]]
+    data[i + 2] = curve[pixels[i + 2]]
+    data[i + 3] = pixels[i + 3]
+  }
+  return { width: w, height: h, data }
 }
 
 function visibleEdges({ g, w }, x, y, dx, dy, floor) {
@@ -265,7 +400,7 @@ function pathExits(image, x, y, dx, dy) {
       }
       wall = Math.max(wall, total / 11)
     }
-    if (wall >= tone(image, 44)) continue
+    if (wall >= tone(image, 49)) continue
     mask |= bit
     for (const side of [-1, 1]) {
       for (let j = 0.11; j < 0.29; j += 0.012) {
@@ -392,4 +527,21 @@ export function readTier(image, x, y, dx, dy) {
   if (bars.length !== 2 && bars.length !== 3) return null
   if (bars.some((v, i) => i && v - bars[i - 1] > 0.158 * dx)) return null
   return bars.length
+}
+
+export function raisedByMedallion({ pixels, w, h }, x, y, dx, dy) {
+  const samples = []
+  const [left, right] = [Math.round(x + 0.16 * dx), Math.floor(x + 0.5 * dx)]
+  const [first, last] = [Math.round(y + 0.225 * dy), Math.round(y + 0.39 * dy)]
+  if (left < 0 || right >= w || first < 0 || last >= h) return false
+  for (let j = first; j <= last; j++)
+    for (let i = left; i <= right; i++) {
+      const k = (j * w + i) * 4
+      samples.push([pixels[k + 1], pixels[k]])
+    }
+  samples.sort(([a], [b]) => a - b)
+  const bright = samples[Math.floor(samples.length * 0.97)][0]
+  const tints = samples.filter(([green]) => green && green >= bright * 0.82).map(([green, red]) => 1 - red / green)
+  tints.sort((a, b) => a - b)
+  return tints[Math.floor(tints.length / 2)] > 0.14
 }

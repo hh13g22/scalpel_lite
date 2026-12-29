@@ -1,4 +1,5 @@
-import { biomes } from './rooms.mjs'
+import { direction, linked } from './connections.mjs'
+import { biomes, rooms } from './rooms.mjs'
 const drawings = {
   camera: 'M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   clipboard: 'M8 5H5v16h14V5h-3M8 3h8v5H8zM9 12h6M9 16h4',
@@ -24,6 +25,8 @@ const drawings = {
   example: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
   info: 'M12 11v6m0-10v.4M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+  layout: 'M12 2 22 12 12 22 2 12ZM7 7l10 10M17 7 7 17',
+  copy: 'M8 8h12v13H8zM4 16V3h12',
 }
 export function icon(k) {
   return `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${drawings[k]}"/></svg>`
@@ -79,4 +82,14 @@ export function glyph(id, mask = 15) {
     .map((dir, bit) => (mask & (1 << bit) ? `<i class="${dir}"></i>` : ''))
     .join('')
   return `<span aria-hidden="true" class="glyph passage">${arms}</span>`
+}
+
+export const roman = ['', 'I', 'II', 'III', 'IV']
+export function tileArt(board, i, mask = board[i].mask) {
+  const { id, t } = board[i]
+  const near = linked(board, i)
+  const exits = near.reduce((all, j) => all | direction(i, j), mask)
+  const joins = near.filter((j) => j > i).map((j) => `<i class="link ${j === i + 1 ? 'east' : 'south'}"></i>`)
+  const tier = rooms[id].max > 1 ? `<small aria-hidden="true">${roman[t]}</small>` : ''
+  return joins.join('') + glyph(id, exits) + tier
 }

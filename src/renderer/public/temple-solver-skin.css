@@ -738,6 +738,190 @@ summary {
   pointer-events: none;
 }
 
+.dragGhost.removing {
+  opacity: 0.45;
+  outline: 2px solid var(--danger);
+  border-radius: 50%;
+}
+.controls :is([data-act^='remove:'], [data-act^='removeMed:'], .move[data-act^='inspect:']) {
+  cursor: grab;
+}
+
+/* Goals, results and warnings (temple-solver-modes.mjs) */
+#snakeBanner,
+#nav [data-act='build'] {
+  display: none;
+}
+.runSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 12px;
+}
+.runSteps li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  counter-increment: step;
+}
+.runSteps li:before {
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--chip);
+  font-weight: 600;
+}
+.runSteps strong {
+  font-weight: 500;
+}
+.runSteps span {
+  grid-column: 2;
+}
+.runSteps .done {
+  opacity: 0.6;
+}
+.runSteps .done:before {
+  content: '✓';
+  color: var(--match);
+}
+.runSteps .now {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--text);
+}
+.runSteps .now:before {
+  background: var(--accent);
+  color: var(--bg-solid);
+}
+.runSteps .now strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.aims {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-left: 12px;
+}
+.aims[hidden] {
+  display: none;
+}
+.aims .rushSwitch {
+  width: auto;
+  margin: 0;
+  min-height: 30px;
+  padding: 3px 10px;
+}
+.aims .rushSwitch span {
+  margin-left: 4px;
+}
+.aims .rushSwitch .glyph,
+.aims .rushSwitch .icon {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 1080px) {
+  nav {
+    flex-wrap: wrap;
+  }
+  .aims {
+    order: 1;
+    width: 100%;
+    padding: 0;
+  }
+}
+.reach {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--tone);
+  border-radius: 4px var(--radius) var(--radius) 4px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  font-size: 12px;
+}
+.reach strong {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--tone) 70%, var(--text));
+}
+.reach.yes {
+  --tone: var(--match);
+}
+.reach.no {
+  --tone: var(--danger);
+}
+.reach.warn {
+  --tone: var(--warn);
+}
+.reach.wait {
+  --tone: var(--text-dim);
+}
+.fixes {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.reach button {
+  background: var(--chip);
+}
+.ruleOk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--match);
+}
+.moreRules summary,
+.onBoard summary,
+.clearList summary {
+  padding: 5px 0;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.clearList {
+  margin: 4px 0 8px;
+}
+.clearRow strong {
+  color: var(--text-dim);
+}
+.clearRow.done strong {
+  color: var(--match);
+}
+.onBoard .picker {
+  margin-bottom: 8px;
+}
+.byHand {
+  margin: 8px 0;
+}
+.content > .primary[data-act='game'] {
+  margin-top: 0;
+}
+nav .readGame .icon {
+  color: inherit;
+}
+nav .readGame {
+  background: var(--accent);
+  color: var(--bg-solid);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  nav button.readGame:enabled:hover {
+    background: var(--accent-hover);
+  }
+}
+
 /* Dialogs and pop-ups */
 dialog {
   padding: 14px;

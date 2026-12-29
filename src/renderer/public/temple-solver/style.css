@@ -45,6 +45,7 @@ button {
   min-height: 40px;
   padding: 7px 12px;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
     background 0.14s,
     border-color 0.14s,
@@ -92,7 +93,8 @@ button:active:not(:disabled) {
     filter: brightness(1.08);
     border-color: #ffe5af;
   }
-  .tools [data-act='reset']:hover {
+  .tools [data-act='reset']:hover,
+  .tools [data-build='reset']:enabled:hover {
     background: #972e30;
     border-color: #f88078;
     color: #fff0e9;
@@ -438,7 +440,8 @@ dialog {
 .tools {
   gap: 2px;
 }
-.tools [data-act='reset'] {
+.tools [data-act='reset'],
+.tools [data-build='reset'] {
   color: #ffaaa0;
   background: #651f21;
   border-color: #c75551;
@@ -712,6 +715,10 @@ dialog {
 .cell.road {
   box-shadow: none;
   background: #151413;
+}
+.cell.road.rebuilt {
+  --gold-edge: #8d7c60;
+  --road-floor: #2b2620;
 }
 .glyph.passage {
   filter: none;
@@ -1310,6 +1317,15 @@ dialog details ol {
 .spare span {
   overflow-wrap: anywhere;
 }
+.use.sacrifice {
+  color: #ffc1b3;
+  background: #35201d;
+  border-color: #8a4236;
+}
+.chip.redCard {
+  border-color: #8a4236;
+  background: #35201d;
+}
 .use.upgrade {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   background: #1e2c39;
@@ -1388,6 +1404,15 @@ dialog details ol {
 .skip strong {
   color: var(--bright);
   font-size: 16px;
+}
+.refusals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
 }
 .turn-details {
   margin-top: 14px;
@@ -1515,11 +1540,9 @@ dialog .row:first-child {
   width: 30px;
   height: 30px;
 }
-.recovery .small,
 .tracker.small {
   padding-inline: 0;
 }
-.recovery .glyph,
 .tracker .glyph {
   width: 22px;
   height: 22px;
@@ -1546,6 +1569,7 @@ dialog .row:first-child {
   padding: 12px 20px;
   color: var(--bright);
   z-index: 10;
+  pointer-events: none;
   box-shadow: 0 6px 20px #0009;
 }
 @media (max-width: 1020px) {
@@ -1570,6 +1594,15 @@ dialog .row:first-child {
   }
   .tier span {
     display: none;
+  }
+}
+@media (max-width: 860px) {
+  .navbtn span {
+    display: none;
+  }
+  .navbtn {
+    width: 44px;
+    padding: 0;
   }
 }
 @media (max-width: 800px) {
@@ -1669,13 +1702,6 @@ dialog .row:first-child {
   .eyebrow {
     font-size: 9px;
     letter-spacing: 2px;
-  }
-  .navbtn span {
-    display: none;
-  }
-  .navbtn {
-    width: 42px;
-    padding: 0;
   }
   .bar {
     position: sticky;
@@ -1945,7 +1971,7 @@ summary {
 }
 .content .strategy {
   display: grid;
-  grid-template-columns: minmax(min-content, 1.1fr) minmax(min-content, 0.9fr) minmax(min-content, 1.1fr);
+  grid-template-columns: repeat(4, auto);
   container-type: inline-size;
   margin-bottom: 12px;
 }
@@ -1962,6 +1988,11 @@ summary {
   width: 23px;
   height: 23px;
 }
+.strategy .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--gold);
+}
 .strategy [data-act='rush'].active {
   background: #182c27;
   color: #b9f6e6;
@@ -1977,9 +2008,9 @@ summary {
     height: 19px;
   }
 }
-@container (max-width: 335px) {
-  .strategy .glyph {
-    display: none;
+@media (max-width: 500px), (min-width: 801px) and (max-width: 1240px) {
+  .content .strategy {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 .rushSwitch {
@@ -2069,6 +2100,14 @@ summary {
   color: #ded8cc;
   margin-top: 4px;
 }
+.switchNow .chips {
+  margin: 10px 0 3px;
+}
+.switchNow .chips .small {
+  background: #263d36;
+  border-color: #4f8d7a;
+  color: #dcfff2;
+}
 .rushSummary {
   display: flex;
   align-items: center;
@@ -2152,6 +2191,9 @@ summary {
 }
 .guided .order {
   margin-top: 14px;
+}
+.guided .content > .order:first-child {
+  margin-top: 0;
 }
 .estimateNote,
 .spyNotice {
@@ -2242,6 +2284,9 @@ summary {
   .actions .order {
     margin-top: 0;
   }
+  .actions > * + .order {
+    margin-top: 14px;
+  }
 }
 @media (max-width: 420px) {
   .runTools button {
@@ -2284,11 +2329,24 @@ button.instructionHint {
   text-decoration: underline dotted var(--gold) 1.5px;
   text-underline-offset: 0.23em;
 }
-@container (max-width: 283px) {
-  .content .strategy button {
-    font-size: 12px;
-    padding-inline: 1px;
-  }
+button.wish {
+  display: inline-flex;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid #494039;
+  border-radius: 6px;
+  background: #2a2623;
+  color: #e3d9ca;
+  text-decoration: none;
+}
+.wish .glyph {
+  width: 22px;
+  height: 22px;
+}
+.wish span {
+  text-decoration: underline dotted var(--gold) 1.5px;
+  text-underline-offset: 0.23em;
 }
 @media (max-width: 355px) {
   #strategyLabel {
@@ -2510,10 +2568,200 @@ dialog:has(.capture-preview .board) {
     width: 38px;
   }
   .brand h1 {
-    font-size: clamp(20px, 6.9vw, 28px);
+    font-size: clamp(20px, 6.3vw, 28px);
   }
   .brand .eyebrow {
     font-size: 8px;
     letter-spacing: 2px;
+  }
+}
+@media (max-width: 345px) {
+  nav [data-act='guide'] {
+    display: none;
+  }
+}
+nav .leave,
+.building nav > :not(.leave),
+.building .banner {
+  display: none;
+}
+.building nav > .leave {
+  display: inline-flex;
+}
+.navbtn.leave {
+  width: auto;
+  padding: 8px 14px;
+  gap: 5px;
+}
+.cell.planned .glyph {
+  opacity: 0.42;
+}
+.cell.planned:after {
+  content: none;
+}
+.cell.open {
+  background: #184039;
+  box-shadow: inset 0 0 0 clamp(1px, 0.3cqw, 2px) #8bedd5;
+}
+.cell.open:after {
+  width: 22%;
+  height: 22%;
+  background: #8bedd5;
+  border: 0;
+}
+.layoutProgress progress {
+  flex: 1;
+  height: 8px;
+  margin: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  appearance: none;
+  background: #322b24;
+}
+.layoutProgress progress::-webkit-progress-bar {
+  background: #322b24;
+}
+.layoutProgress progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.layoutProgress progress::-moz-progress-bar {
+  background: var(--gold);
+}
+.layoutProgress {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  min-height: 40px;
+}
+.layoutProgress strong {
+  margin-left: 0;
+}
+.layoutForm label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.layoutForm .row {
+  margin: 7px 0;
+}
+.layoutForm input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 12px;
+  font: 16px ui-monospace, monospace;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid #8e7957;
+  border-radius: 7px;
+}
+.layoutForm input:focus-visible {
+  outline: 2px solid var(--gold);
+}
+.layoutForm .primary {
+  width: auto;
+  margin: 0;
+}
+.layoutForm .warning {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.layoutForm .warning:empty {
+  display: none;
+}
+#builder .picker {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-height: none;
+}
+.palette {
+  margin-top: 10px;
+}
+.palette .row {
+  min-height: 34px;
+  font-size: 14px;
+}
+.palette .row span {
+  color: var(--muted);
+}
+.picker .unavailable:not(.active) {
+  opacity: 0.45;
+}
+.layoutCode {
+  margin-top: 16px;
+}
+.layoutCode code {
+  display: block;
+  padding: 10px 12px;
+  font: 14px/1.5 ui-monospace, monospace;
+  color: var(--bright);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.layoutCode code.empty {
+  color: var(--muted);
+  font-family: inherit;
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  #builder .picker button {
+    min-height: 60px;
+    padding: 5px 4px;
+    gap: 3px;
+  }
+  #builder .picker .glyph:not(.passage) {
+    width: 27px;
+    height: 27px;
+  }
+}
+@media (forced-colors: active) {
+  .map {
+    forced-color-adjust: none;
+  }
+  button.active {
+    border-color: Highlight;
+  }
+}
+@media (max-width: 800px) {
+  #builder .content {
+    padding-top: 6px;
+  }
+  #builder .content > h2 {
+    display: none;
+  }
+  .palette {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 0 -8px;
+    padding: 4px 8px 8px;
+    background: #191819;
+  }
+  #builder .picker {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px 0;
+    margin: 0;
+    overflow: visible;
+  }
+  #builder .picker button {
+    min-height: 46px;
+    padding: 4px;
+  }
+  #builder .picker b {
+    min-width: 14px;
+    padding: 2px;
+    font-size: 10px;
+  }
+  #builder .picker button span:not(.glyph) {
+    display: none;
+  }
+  .building #notice {
+    top: 12px;
+    bottom: auto;
   }
 }

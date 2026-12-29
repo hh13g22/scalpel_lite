@@ -1,9 +1,17 @@
 import { architect, restoreEncounter } from './encounters.mjs'
+import { encodeLayout, isMatch, readCode } from './target.mjs'
 import { rooms, offered, restricted, medallionRooms } from './rooms.mjs'
+import { calculatePlan, doorsNeed } from './rush.mjs'
+import { followLayout } from './planner.mjs'
+import { chamber, giveUp, holdsCard } from './sacrifice.mjs'
+import { looseTiles, rebuild, unsureAnchors } from './connections.mjs'
 import {
   afterRun,
   adjustTiers,
+  forgeRooms,
   minimum,
+  place,
+  playMoves,
   recordedRoom,
   atlasRules,
   atziriDoor,
@@ -15,15 +23,14 @@ import {
   defaultFarm,
   validFarm,
   forecast,
-  recoveryPlan,
   chainFor,
-  farmingReserve,
+  layoutFor,
   valuableFarm,
   roomCount,
 } from './engine.mjs'
 export { minimum }
 export const medallions = {
-  lock: ['Juatalotli', 'Prevents a room’s next destabilisation.'],
+  lock: ['Juatalotli', 'Protects a room or Path from its next destabilisation.'],
   upgrade: ['Quipolatl', 'Raises a room by one tier. Once per room'],
   reroll: ['Puhuarte', 'Rerolls all unplaced normal cards, including Paths.'],
   add: ['Uromoti', 'Add the room named on this medallion.'],
@@ -57,7 +64,9 @@ export const initial = () => ({
   prerogative: false,
   rush: false,
   smithies: false,
-  recovering: false,
+  custom: false,
+  layout: '',
+  rushed: false,
   consoleUsed: false,
   encounter: null,
   run: null,
@@ -67,6 +76,8 @@ export const initial = () => ({
   limitSet: false,
   tryOne: false,
   skipReroll: false,
+  sacrifice: false,
+  unoffered: [],
   farm: defaultFarm,
 })
 function cleanTile(c) {
@@ -83,6 +94,9 @@ function cleanTile(c) {
   return recordedRoom({
     ...tile(c.id, c.t, c.mask),
     ...(c.id === 'path' && typeof c.converted === 'boolean' ? { converted: c.converted } : {}),
+    ...(c.id === 'path' && c.converted && c.road === true ? { road: true } : {}),
+    ...(c.id === 'path' && c.seen === true ? { seen: true } : {}),
+    ...(c.id === 'path' && c.proven === true && !c.converted ? { proven: true } : {}),
     locked: c.locked === true,
     ...(typeof c.upgraded === 'boolean' ? { upgraded: c.upgraded } : {}),
     ...(restricted.includes(c.id) && c.wanted === true ? { wanted: true } : {}),
@@ -104,13 +118,18 @@ export function restore(raw) {
     prerogative,
     rush,
     smithies,
+    custom,
+    layout: savedLayout,
     recovering,
+    rushed,
     pending,
     turnStart,
     redraw,
     limitSet,
     tryOne,
     skipReroll,
+    sacrifice,
+    unoffered,
     farm,
     encounter,
     consoleUsed,
@@ -144,6 +163,7 @@ export function restore(raw) {
     throw Error()
   const layout = board.map((c) => (c === null ? null : cleanTile(c)))
   if (layout[76]) delete layout[76].converted
+  const { cells: target } = readCode(savedLayout)
   const migrated = cards.length !== hand.length || items.length !== inventory.length
   const state = {
     board: layout,
@@ -163,9 +183,11 @@ export function restore(raw) {
     atlasReady: atlasReady === true,
     progress: progress === true,
     prerogative: prerogative === true,
-    rush: rush === true,
+    rush: rush === true && recovering !== true,
     smithies: smithies === true,
-    recovering: rush === true && recovering === true,
+    custom: custom === true,
+    layout: target ? encodeLayout(target) : '',
+    rushed: rush === true && rushed === true,
     pending:
       roomCount(pending?.before) && roomCount(pending.sent)
         ? { before: pending.before, sent: pending.sent, ...(pending.rush === true ? { rush: true } : {}) }
@@ -175,6 +197,8 @@ export function restore(raw) {
     limitSet: limitSet === true,
     tryOne: false,
     skipReroll: false,
+    sacrifice: sacrifice === true || (encounter?.kind === 'altar' && !run && chamber(layout) >= 0),
+    unoffered: Array.isArray(unoffered) ? [...new Set(unoffered.filter((i) => Number.isInteger(i) && layout[i]))] : [],
     run: null,
   }
   if (phase === 'plan' && (run || (state.pending && !cards.length))) state.run = restoreRun(state, run)
@@ -251,11 +275,60 @@ export function beginRun(board, { consoleUsed = false, rush = false } = {}) {
   let step = 'update'
   if (active.has(access) && active.has(atziriDoor)) step = 'atziri'
   else if (!consoleUsed && (!rush || access < 0) && active.has(architect(board))) step = 'architect'
-  return { step, rewards: [], edits: {}, atziri: false, architectDefeated: false, sacrificed: false }
+  return { step, rewards: [], edits: {}, atziri: false, architectDefeated: false }
+}
+
+const layoutInUse = (state) => (state.hand && royalAtRisk(state.board) ? null : layoutFor(state))
+
+function sparesLast(state, plan, cells) {
+  const loose = new Set(looseTiles(plan.board, reachable(plan.board)))
+  const wanted = ({ index, i }) => {
+    const { id } = plan.cards[index]
+    if (cells) return isMatch(cells[i], plan.board[i])
+    return state.smithies ? forgeRooms.has(id) : id !== 'path'
+  }
+  const built = (moves) => JSON.stringify(playMoves(state, plan.cards, moves))
+  const goal = built(plan.moves)
+  let first = plan.moves
+  let last = []
+  for (const move of first.filter((m) => loose.has(m.i) && !wanted(m)).reverse()) {
+    const rest = first.filter((m) => m !== move)
+    const spare = [{ ...move, side: true }, ...last]
+    if (built([...rest, ...spare]) === goal) [first, last] = [rest, spare]
+  }
+  return { ...plan, moves: [...first, ...last] }
+}
+
+export function planTurn(state) {
+  const layout = layoutInUse(state)
+  const plan = layout ? followLayout(state, layout) : calculatePlan(state)
+  if (!state.hand) return plan
+  return giveUp(state, plan.route ? plan : sparesLast(state, plan, layout?.cells), layout)
+}
+
+const nearArchitect = (board) => reachable(board).has(architect(board))
+export const meetsArchitect = (board) => nearArchitect(board) && !doorsNeed(board)
+
+function needsArchitect(board, state) {
+  const layout = layoutInUse({ ...state, board, hand: [] })
+  if (layout) return layout.cells[architect(board)] === 'architect'
+  const chain = chainFor(board, state)
+  return !!chain && (chain.anchored || chain.boss === chain.plan.anchor)
+}
+
+export function leaveBoss({ run, board, consoleUsed }, defeated) {
+  const atziri = run.atziri || (defeated && run.step === 'atziri')
+  const second = atziri && run.step === 'atziri' && !consoleUsed && nearArchitect(board)
+  return { ...run, atziri, step: second ? 'architect' : 'update' }
 }
 
 export function skipFight(board, state, step) {
   if (state.rush || step === 'update') return false
+  if (step === 'architect' && state.run?.atziri) return needsArchitect(board, state)
+  if (step === 'atziri' && state.run?.architectDefeated) return false
+  if (step === 'architect' && doorsNeed(board)) return true
+  const layout = step === 'architect' && layoutInUse({ ...state, board, hand: [] })
+  if (layout) return !layout.moveBoss
   const key = board.find((c) => c?.id === 'access')
   if (step === 'architect' && (key || (state.smithies && state.atlasReady))) return true
   if (step === 'atziri' && (!state.atlasReady || key?.wanted)) return false
@@ -271,9 +344,6 @@ export function waystonePlan(state, plan, reroll = plan.reroll) {
   const { active, target } = waystoneSettings(state.waystones)
   const held = state.inventory.filter((k) => k === 'waystone').length
   if (active === 8) return { use: 0, reason: 'Eight modifiers active' }
-  const { step } = beginRun(plan.board, state)
-  if (state.rush || plan.route || (step !== 'update' && !skipFight(plan.board, state, step)))
-    return { use: 0, reason: 'Save for farming' }
   if (reroll) return { use: 0, reason: 'Finish the hand first' }
   if (!forecast(plan.board, state.farm).count) return { use: 0, reason: 'Add bonus rooms first' }
   if (!target && state.tryOne && held) return { use: 1, reason: 'One copy this run' }
@@ -288,15 +358,28 @@ function openTemple(settings, added) {
   return { active: count, target, remaining: remaining - 1 }
 }
 
+const markPlaced = (before, board) =>
+  board.map((c, i) => (c?.id === 'path' && !before[i] ? { ...c, seen: true, proven: true } : c))
+
+function forgetProof(c) {
+  if (!c?.proven) return c
+  const { proven, ...path } = c
+  return path
+}
+
 export function submitHand(state, board, reroll = false, added = 0) {
+  const placed = markPlaced(state.board, board)
   return {
     ...trackTurn(state, board, reroll),
     waystones: reroll ? state.waystones : openTemple(state.waystones, added),
-    board,
+    board: reroll ? placed : placed.map(forgetProof),
     hand: [],
     redraw: 0,
+    rushed: false,
     tryOne: false,
     skipReroll: false,
+    sacrifice: false,
+    unoffered: [],
     run: reroll ? null : beginRun(board, state),
     turn: state.turn + Number(!reroll),
     phase: 'plan',
@@ -335,10 +418,59 @@ export function recordPlan(state, plan, reroll = false) {
     ...submitHand(state, plan.board, reroll, waystone.use),
     inventory,
     redraw: reroll ? plan.skipped.length : 0,
+    sacrifice: reroll && !plan.sacrifice && holdsCard(state, plan.board),
+    unoffered: reroll ? state.unoffered : [],
   }
 }
 
-const canRerollReward = (c) =>
+export function unsureMoves(state, plan) {
+  let board = state.board
+  return plan.moves.flatMap(({ index, i }) => {
+    const card = plan.cards[index]
+    const anchors = unsureAnchors(state.board, board, i, card)
+    board = place(board, i, card)
+    return anchors.length ? [i] : []
+  })
+}
+
+function keepSteps(state, plan, moves, board, spent = moves) {
+  const used = new Set(moves.map(({ index }) => index))
+  const sources = new Set(spent.map(({ index }) => plan.cards[index].source))
+  return {
+    board,
+    hand: state.hand.filter((_, n) => !used.has(n)),
+    inventory: state.inventory.filter((_, n) => !sources.has(n + 1)),
+    sacrifice: holdsCard(state, board),
+    ...(moves.length ? { turnStart: state.turnStart ?? forecast(state.board).count } : {}),
+  }
+}
+
+export function refuse(state, plan, i) {
+  const step = plan.moves.findIndex((m) => m.i === i)
+  if (step < 0) return null
+  const placed = plan.moves.slice(0, step)
+  const refused = plan.cards[plan.moves[step].index]
+  const built = playMoves(state, plan.cards, placed)
+  const anchors = unsureAnchors(state.board, built, i, refused)
+  if (!anchors.length) return null
+  const board = markPlaced(state.board, built)
+  for (const j of anchors) board[j] = rebuild(board[j])
+  const kept = keepSteps(state, plan, placed, board, plan.moves.slice(0, step + 1))
+  const granted = refused.source ? [tile(refused.id)] : []
+  return { ...kept, hand: [...granted, ...kept.hand].slice(0, 12) }
+}
+
+export function notOffered(state, plan) {
+  if (!plan?.sacrifice) return null
+  const placed = plan.moves.filter((m) => !m.after)
+  const board = markPlaced(state.board, playMoves(state, plan.cards, placed))
+  return {
+    ...keepSteps(state, plan, placed, board),
+    unoffered: [...state.unoffered, plan.sacrifice.i],
+  }
+}
+
+export const canRerollReward = (c) =>
   restricted.includes(c?.id) && !['access', 'reward', 'gems'].includes(c.id) && !c.locked && !c.wanted
 
 export function roomMedallions(state, plan) {
@@ -346,11 +478,12 @@ export function roomMedallions(state, plan) {
   const { board } = plan
   const next = beginRun(board, state)
   const actions = []
-  if (next.step === 'architect' && !skipFight(board, state, next.step) && state.inventory.includes('extra')) {
+  const fight = next.step === 'architect' && !doorsNeed(board) && !skipFight(board, state, next.step)
+  if (fight && state.inventory.includes('extra')) {
     const i = architect(board)
     if (!board[i].extra && !board[i].locked) actions.push({ item: 'extra', i })
   }
-  if (!plan.route && !state.rush && state.inventory.includes('reward')) {
+  if (state.inventory.includes('reward')) {
     const active = reachable(board)
     const i = [...active].find((j) => canRerollReward(board[j]))
     if (i !== undefined) actions.push({ item: 'reward', i })
@@ -365,7 +498,7 @@ export function recordRoomMedallion(state, plan, item, i, result) {
   const inventory = state.inventory.filter((_, j) => j !== n)
   const update = (layout) => {
     const board = layout.slice()
-    board[i] = item === 'extra' ? { ...board[i], extra: true } : tile(result)
+    board[i] = item === 'extra' ? { ...board[i], extra: true } : { ...tile(result), wanted: true }
     return board
   }
   const spend = plan.spend.map((s) => (s.n > n ? { ...s, n: s.n - 1 } : s))
@@ -376,49 +509,14 @@ export function recordRoomMedallion(state, plan, item, i, result) {
   }
 }
 
-export function spareMedallion(state, plan) {
-  const { inventory, waystones } = state
-  if (inventory.length < 6) return null
-  if (
-    plan &&
-    (plan.reroll || medallionUse(state, plan).inventory.length < 6 || roomMedallions(state, plan).length)
-  )
-    return null
-  const board = plan?.board ?? state.board
-  const rush = !state.recovering && (state.rush || !!plan?.route)
-  const copies = (item) => inventory.filter((k) => k === item).length
-  const spare = (item, reason) => ({ item, reason, n: inventory.lastIndexOf(item) })
-  if (copies('waystone')) {
-    if (waystones.active === 8) return spare('waystone', 'Eight mods active')
-    if (rush) return spare('waystone', 'Save space for the boss route')
-    if (state.limitSet && !waystones.target) return spare('waystone', 'Waystone mods off')
-    if (copies('waystone') > Math.max(1, waystones.target - waystones.active))
-      return spare('waystone', 'Spare copy')
-  }
-  if (state.smithies && !rush && state.atlasReady && copies('extra'))
-    return spare('extra', 'Keep space for Smithies')
-  if (copies('reward') && (rush || copies('reward') > 1 || !board.some(canRerollReward)))
-    return spare('reward', rush ? 'No help reaching the boss' : 'Save a slot for room cards')
-  if (copies('extra') > 1 || (copies('extra') && board.some((c) => c?.id === 'architect' && c.extra)))
-    return spare('extra', 'One per Architect')
-  const saved = rush ? {} : farmingReserve(board, state)
-  const duplicate = ['add:garrison', 'add:armoury', ...inventory].find(
-    (k) => k.startsWith('add:') && copies(k) > Math.max(1, saved[k.slice(4)] ?? 0),
-  )
-  if (duplicate) return spare(duplicate, 'Duplicate room')
-  if (copies('reroll') > 2) return spare('reroll', 'Keep two rerolls')
-  if (rush && copies('upgrade') > 1) return spare('upgrade', 'Make room for a reroll')
-  if (rush && copies('lock') > 1) return spare('lock', 'Keep one for the boss route')
-  return null
-}
-
 function restoreRun(state, saved) {
   const { board, consoleUsed } = state
   const run = beginRun(board, state)
-  if (consoleUsed || saved?.step === 'update') run.step = 'update'
+  const met = saved?.atziri === true
+  if (met && saved.step === 'architect' && nearArchitect(board)) run.step = 'architect'
+  else if (met || saved?.step === 'update' || (consoleUsed && saved?.step !== 'atziri')) run.step = 'update'
   run.architectDefeated = consoleUsed && (!saved || saved.architectDefeated === true)
   run.atziri = saved?.atziri === true
-  run.sacrificed = saved?.sacrificed === true
   const boss = architect(board)
   let placed = boss >= 0 && !run.architectDefeated && !Object.hasOwn(saved?.edits ?? {}, boss)
   board.forEach((c, i) => {
@@ -495,13 +593,9 @@ export function restoreRunTile(state, i) {
 }
 
 export function completeRun(state, board) {
-  const finished =
-    state.recovering &&
-    !royalAtRisk(board) &&
-    recoveryPlan(board, state.farm, atlasRules({ ...state, rush: false }))?.action !== 'rush'
   return {
     ...finishRun({ ...state, board }),
-    ...(finished ? { recovering: false, rush: false } : {}),
+    rushed: state.rush && !!state.run?.atziri,
     board,
     run: null,
     consoleUsed: false,
@@ -510,41 +604,26 @@ export function completeRun(state, board) {
 }
 
 export function endsTurnAtConsole(state) {
-  return state.encounter?.kind === 'console' && !state.run && !state.pending
+  return !!state.encounter && !state.run && !state.pending
 }
 
 export function applyEncounter(state, board) {
-  const consoleUsed = state.encounter.kind === 'console'
   const entry = endsTurnAtConsole(state) ? submitHand(state, state.board) : {}
-  let run = entry.run ?? state.run
-  let pending = entry.pending ?? state.pending
-  if (consoleUsed) {
-    if (state.rush && pending) pending = { ...pending, rush: true }
-    const rewards = board.flatMap((c, i) => (c && !state.board[i] ? [i] : []))
-    run = {
-      ...(run ?? beginRun(state.board)),
-      step: 'update',
-      rewards,
-      architectDefeated: state.encounter.area !== 'Present',
-    }
-  } else if (pending) pending = { ...pending, sent: forecast(board).count }
-  if (run) {
-    const edits = { ...run.edits }
-    for (const [i, edit] of Object.entries(edits)) {
-      const before = state.board[i]
-      const next = board[i]
-      if (before?.id !== next?.id) delete edits[i]
-      else if (edit && edit.id === before?.id && edit.t === before.t && next.t !== before.t)
-        edits[i] = { ...edit, t: next.t }
-    }
-    run = { ...run, edits, sacrificed: run.sacrificed || !consoleUsed }
-  }
+  const pending = entry.pending ?? state.pending
+  const entered = entry.run ?? state.run ?? beginRun(state.board)
+  const kept = ([i]) => state.board[i]?.id === board[i]?.id
   return {
     ...entry,
     board,
-    run,
+    run: {
+      ...entered,
+      step: entered.step === 'atziri' ? 'atziri' : 'update',
+      rewards: board.flatMap((c, i) => (c && !state.board[i] ? [i] : [])),
+      architectDefeated: state.encounter.area !== 'Present',
+      edits: Object.fromEntries(Object.entries(entered.edits).filter(kept)),
+    },
     encounter: null,
-    consoleUsed: consoleUsed || state.consoleUsed,
-    pending,
+    consoleUsed: true,
+    pending: state.rush && pending ? { ...pending, rush: true } : pending,
   }
 }

@@ -2,10 +2,18 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({ ipcMain: { on: vi.fn() }, protocol: {}, screen: {} }))
+const capture = vi.hoisted(() => vi.fn())
+vi.mock('electron', () => ({
+  ipcMain: { on: vi.fn() },
+  nativeImage: { createFromBitmap: () => ({ toPNG: () => Buffer.from('png') }) },
+  protocol: {},
+  screen: {},
+}))
+vi.mock('./screen-capture/capture', () => ({ captureGameWindowResult: capture }))
 vi.mock('./desktop', () => ({ getGameBounds: vi.fn() }))
 vi.mock('./windowing', () => ({ registerSecondaryOverlay: vi.fn() }))
-import { templeAnchor, templeFile } from './temple-solver'
+import { getGameBounds } from './desktop'
+import { fromPage, shootGame, templeAnchor, templeFile } from './temple-solver'
 
 const ROOT = join(__dirname, '../renderer/public/temple-solver')
 
@@ -34,6 +42,31 @@ describe('templeFile', () => {
       for (const [, dep] of source.matchAll(/(?:from|import|import\(|URL\()\s*'\.\/([^']+)'/g))
         expect(existsSync(join(ROOT, dep)), `${f} -> ${dep}`).toBe(true)
     }
+  })
+})
+
+describe('Scalpel’s additions', () => {
+  it('import only files the page can load', () => {
+    for (const name of ['rules', 'modes', 'drag']) {
+      const source = fromPage(readFileSync(join(ROOT, `../temple-solver-${name}.mjs`), 'utf8'))
+      for (const [, dep] of source.matchAll(/from\s*'\.\/([^']+)'/g)) {
+        expect(templeFile(`scalpel-temple://solver/${dep}`), dep).toBe(dep)
+        const onDisk = dep.startsWith('scalpel-') ? `../${dep.replace('scalpel-', 'temple-solver-')}` : dep
+        expect(existsSync(join(ROOT, onDisk)), `${name} -> ${dep}`).toBe(true)
+      }
+    }
+  })
+})
+
+describe('shootGame', () => {
+  it('returns the picture, or why there is none', async () => {
+    expect(await shootGame()).toBe('bounds')
+    expect(capture).not.toHaveBeenCalled()
+    vi.mocked(getGameBounds).mockReturnValue({ x: 0, y: 0, width: 1920, height: 1080 })
+    capture.mockResolvedValue({ frame: null, failure: 'geometry' })
+    expect(await shootGame()).toBe('geometry')
+    capture.mockResolvedValue({ frame: { data: Buffer.alloc(4), width: 1, height: 1 } })
+    expect(await shootGame()).toEqual(Buffer.from('png'))
   })
 })
 

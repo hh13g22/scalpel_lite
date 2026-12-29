@@ -12,6 +12,22 @@
     <link rel="icon" href="./logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./app.mjs"></script>
+    <link rel="modulepreload" href="./rush.mjs" />
+    <link rel="modulepreload" href="./encounters.mjs" />
+    <link rel="modulepreload" href="./rooms.mjs" />
+    <link rel="modulepreload" href="./hints.mjs" />
+    <link rel="modulepreload" href="./icons.mjs" />
+    <link rel="modulepreload" href="./target.mjs" />
+    <link rel="modulepreload" href="./state.mjs" />
+    <link rel="modulepreload" href="./wishes.mjs" />
+    <link rel="modulepreload" href="./visits.mjs" />
+    <link rel="modulepreload" href="./engine.mjs" />
+    <link rel="modulepreload" href="./snake.mjs" />
+    <link rel="modulepreload" href="./connections.mjs" />
+    <link rel="modulepreload" href="./layouts.mjs" />
+    <link rel="modulepreload" href="./planner.mjs" />
+    <link rel="modulepreload" href="./sacrifice.mjs" />
+    <link rel="modulepreload" href="./blueprint.mjs" />
   </head>
   <body>
     <header>
@@ -40,6 +56,7 @@
       <button type="button" class="tool" data-act="dismissBanner" aria-label="Dismiss Snake tip">×</button>
     </aside>
     <main id="app"></main>
+    <main id="builder" class="guided" hidden></main>
     <footer>
       <span id="save"></span>
       <div class="links">

@@ -50,10 +50,14 @@ function chroma(image, x, y, radius) {
   return [(red * 3) / Math.max(total, 1), (blue * 3) / Math.max(total, 1)]
 }
 
+function level(points) {
+  const mean = points.reduce((sum, p) => sum + p.lv, 0) / points.length
+  const rms = Math.sqrt(points.reduce((sum, p) => sum + (p.lv - mean) ** 2, 0))
+  return points.map((p) => ({ ...p, lv: (p.lv - mean) / rms }))
+}
+
 function sampleIcon(t, n = 16, blur = 0) {
   const points = []
-  let mean = 0,
-    rms = 0
   for (let v = 0; v < n; v++)
     for (let u = 0; u < n; u++) {
       let x = (u + 0.5) / n - 0.5,
@@ -67,15 +71,27 @@ function sampleIcon(t, n = 16, blur = 0) {
         lv = sum / (2 * blur + 1) ** 2
       }
       points.push({ x, y, lv })
-      mean += lv
     }
-  mean /= points.length
-  for (let p of points) {
-    p.lv -= mean
-    rms += p.lv * p.lv
+  return level(points)
+}
+
+function playerStandsAt({ w, h, pixels }, x, y, dx) {
+  if (x < dx * 0.1 || y < dx * 0.44 || x + dx * 0.1 >= w || y >= h) return false
+  let green = 0
+  let samples = 0
+  for (let row = Math.round(y - dx * 0.44); row <= y - dx * 0.12; row++) {
+    for (let col = Math.round(x - dx * 0.1); col <= x + dx * 0.1; col++) {
+      const k = 4 * (row * w + col)
+      if (pixels[k + 1] > pixels[k] + 8 && pixels[k + 1] > pixels[k + 2] + 35) green++
+      samples++
+    }
   }
-  for (let p of points) p.lv /= Math.sqrt(rms)
-  return points
+  return green > samples * 0.35
+}
+
+function colorSettles(color, best, next) {
+  const gap = (t) => Math.hypot(color[0] - t.color[0], color[1] - t.color[1])
+  return gap(best) < 0.15 && gap(next) - gap(best) > 0.2
 }
 
 function edgeScore(image, points, cx, cy, size) {
@@ -214,7 +230,7 @@ function tooltip(image, geometry) {
   }
 }
 
-export function readLayout(image, geometry, templates, readGround, readTier) {
+export function readLayout(image, geometry, templates, readGround, readTier, raisedByMedallion) {
   const board = {},
     uncertain = []
   if (!geometry) return { board: null, uncertain }
@@ -224,6 +240,7 @@ export function readLayout(image, geometry, templates, readGround, readTier) {
   const types = templates
     .filter((t) => t.kind === 'room' && t.id !== 'sacrificial')
     .map((t) => ({ ...t, pts: t.smoothed }))
+  const sides = types.map((t) => ({ ...t, pts: level(t.pts.filter((p) => Math.abs(p.x) > 0.22)) }))
   const sizes = [0.72, 0.78, 0.84, 0.9, 0.96, 1].map((z) => z * dx)
   const radius = Math.ceil(dx * 0.075)
   for (let i = 0; i < 81; i++) {
@@ -250,22 +267,27 @@ export function readLayout(image, geometry, templates, readGround, readTier) {
       board[i] = ground
       continue
     }
-    const [name, score, , , , , second] = bestMatch(
-      image,
-      types,
-      cx,
-      cy,
-      sizes,
-      radius,
-      clipped ? null : chroma(image, cx, cy, dx * 0.21),
-    )
+    const color = clipped ? null : chroma(image, cx, cy, dx * 0.21)
+    let match = bestMatch(image, types, cx, cy, sizes, radius, color)
+    const standing = playerStandsAt(image, cx, cy, dx)
+    const unsure = match[1] > 0.5 && (match[1] < 0.65 || match[1] - match[6] < 0.07)
+    if (standing || (unsure && !clipped)) {
+      const beside = bestMatch(image, sides, cx, cy, sizes, radius)
+      if (standing || (beside[1] > 0.8 && beside[1] - beside[6] > 0.2)) match = beside
+    }
+    const [name, score, , , , next, second] = match
     if (clipped && (score < 0.61 || score - second < 0.08)) continue
     if (score >= 0.46 && i !== 76) {
-      const id = types.find((t) => t.name === name).id
+      const best = types.find((t) => t.name === name)
+      const id = best.id
       const level = rooms[id].max > 1 ? readTier(image, cx, cy, dx, dy) : 1
       const tier = level >= minimum(id) && level <= rooms[id].max ? level : null
       board[i] = { id, t: tier }
-      if (!tier || score - second < 0.07 || score < 0.49) uncertain.push(i)
+      if (tier > minimum(id) && raisedByMedallion(image, cx, cy, dx, dy)) board[i].upgraded = true
+      const alike = score - second < 0.07
+      const rival = types.find((t) => t.name === next)
+      const settled = alike && score > 0.6 && color && rival && colorSettles(color, best, rival)
+      if (!tier || (alike && !settled) || score < 0.49) uncertain.push(i)
     } else uncertain.push(i)
   }
   return { board, uncertain, hidden }

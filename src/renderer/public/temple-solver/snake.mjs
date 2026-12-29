@@ -1,6 +1,7 @@
-import { coord, adj, linked, reachable, connects, needsConnection, pathAnchor, pairedRoom } from './connections.mjs'
+import { coord, adj, linked, reachable, connects, needsConnection, pathAnchor } from './connections.mjs'
 import { rooms, restricted } from './rooms.mjs'
-import { matches, supportsGenerator } from './layouts.mjs'
+import { layoutCells, supportsGenerator } from './layouts.mjs'
+import { isMatch, layoutStatus } from './target.mjs'
 
 const longChainLength = 32
 function depths(board) {
@@ -32,17 +33,13 @@ function supply(ids) {
   for (const id of ids) counts[id] = (counts[id] ?? 0) + 1
   return counts
 }
-function bridgeNeeds({ bridge, route }, missing) {
-  return supply(bridge.filter(missing).map((i) => route.get(i)))
-}
 export function bridgeReserve(chain) {
   if (!chain || chain.adaptive || chain.anchored) return {}
-  const { plan, core } = chain
-  if (plan.forges) {
-    const left = supply(plan.edge.filter((i) => !core.has(i)).map((i) => plan.route.get(i)))
-    return { smithy: Math.min(2, left.smithy ?? 0), golem: Math.min(2, left.golem ?? 0) }
-  }
-  return bridgeNeeds(plan, (i) => !core.has(i))
+  const { route, forges, edge, bridge } = chain.plan
+  const missing = (tiles) => supply(tiles.filter((i) => !chain.core.has(i)).map((i) => route.get(i)))
+  if (!forges) return missing(bridge)
+  const { smithy = 0, golem = 0 } = missing(edge)
+  return { smithy: Math.min(2, smithy), golem: Math.min(2, golem) }
 }
 function connectRoad(board, active, target, { route, road, landing }) {
   const queue = new Map([[target, []]])
@@ -73,95 +70,75 @@ function spareRooms(board, active, spine) {
   return count
 }
 
-export function profileFor(board, active, farm, cards, boss, { plan, core, blocked }) {
-  const { at, anchor, forges, forge, route, road, bridge, military } = plan
+function holdsOtherChain(board, { route }) {
+  let right = 0
+  let wrong = 0
+  let beside = 0
+  let lost = 0
+  board.forEach((c, i) => {
+    if (c?.converted && !c.road && route.has(i)) lost++
+    if (!needsConnection(c) || c.id === 'path') return
+    if (!route.has(i)) beside++
+    else if (isMatch(route.get(i), c)) right++
+    else wrong++
+  })
+  if (lost > 2 && 4 * lost >= right) return true
+  if (wrong > 0) return right < wrong + beside
+  return beside > 4 && beside > 4 * right
+}
+
+function leavesForges(board, active, boss, longest, anchored, { plan, core, blocked }) {
+  const { at, anchor, road } = plan
+  const paths = board.filter((c, i) => i !== 76 && c?.id === 'path' && !road.includes(i)).length
+  const connected = [...active].filter((i) => needsConnection(board[i]) && board[i].id !== 'path').length
+  const underway = core.has(at.B1) && (core.has(at.C1) || active.has(at.B2))
+  const rebuilding = blocked.some((i) => board[i].id === 'path') && (paths > connected || underway)
+  const taken = (i) =>
+    i !== boss && (!rebuilding || board[i].id !== 'path') && !restricted.includes(board[i].id)
+  return (
+    (anchored && boss !== anchor) ||
+    blocked.some(taken) ||
+    (longest >= 15 && core.size < longest / 2 && !active.has(at.B1)) ||
+    board.some((c, i) => c?.id === 'sacrifice' && i !== at.D6)
+  )
+}
+
+export function profileFor(board, active, farm, boss, layout) {
+  const { plan, core, blocked } = layout
+  const { at, anchor, forges, route, road } = plan
   const depth = depths(board)
   const recent = farm.history?.slice(-3) ?? []
-  const longest = Math.max(...depth.values())
   const anchored = hasRoomChain(board, depth, boss)
-  const pathBlocks = blocked.filter((i) => board[i].id === 'path')
-  const strayPaths = board.filter((c, i) => i !== 76 && c?.id === 'path' && !road.includes(i)).length
-  const connectedRooms = [...active].filter((i) => needsConnection(board[i]) && board[i].id !== 'path')
-  const approaching = !forges && road.slice(1).some((i) => active.has(i) && pathAnchor(board[i]))
-  const underway = approaching || (core.has(at.B1) && (core.has(at.C1) || active.has(at.B2)))
-  const rebuilding = pathBlocks.length > 0 && (strayPaths > connectedRooms.length || underway)
-  const established = longest >= 15 && core.size < longest / 2 && !active.has(at.B1)
-  const adaptive =
-    (anchored && boss !== anchor) ||
-    blocked.some(
-      (i) => i !== boss && (!rebuilding || board[i].id !== 'path') && !restricted.includes(board[i].id),
-    ) ||
-    established
-  const outer = (forges ? plan.edge : military).filter((i) => core.has(i) && active.has(i)).length
-  const relocating =
-    !adaptive &&
-    !anchored &&
-    boss !== anchor &&
-    boss !== -1 &&
-    (outer >= 15 || road.includes(boss) || (route.has(boss) && (forges || !plan.inner.includes(boss))))
-  const approach =
-    (!adaptive || (rebuilding && !anchored && !established)) &&
-    !forges &&
-    !active.has(at.B1) &&
-    !active.has(at.C1) &&
-    !active.has(at.A1)
-  const retire = forges
-    ? plan.edge.every((i) => core.has(i)) && [at.F5, at.H6, at.C6, at.F6].every((i) => core.has(i))
-    : forge.every((i) => core.has(i)) && core.has(at.B1)
-  const helper = new Set(approach || (forges && !retire) ? road : [])
-  if (!adaptive && !anchored && !forges) {
-    for (let n = 0; n < 7; n++) if (!board[forge[4 + n]]) for (const i of road.slice(0, n + 4)) helper.add(i)
-  }
-  const blockedRoad =
-    !forges && [...helper].some((i) => board[i] && (board[i].id !== 'path' || board[i].converted))
-  const detour = blockedRoad ? connectRoad(board, active, at.B2, plan) : new Set()
-  const toBoss = relocating && !active.has(boss) ? connectRoad(board, active, boss, plan) : new Set()
-  const diverted =
-    adaptive ||
-    (blockedRoad && approach && !detour.size && !active.has(at.B2) && !relocating) ||
-    board.some((c, i) => c?.id === 'sacrifice' && i !== (forges ? at.D6 : at.H5))
-  const spine = diverted ? existingChain(board, depth, boss) : core
-  const needs =
-    !diverted && !forges && (outer >= 12 || active.has(at.G8)) ? bridgeNeeds(plan, (i) => !board[i]) : {}
-  const offered = supply(cards.map((c) => c.id))
-  const bank = Object.keys(needs).length > 0
-  const missing = {}
-  for (const [id, n] of Object.entries(needs)) {
-    const count = n - (offered[id] ?? 0)
-    if (count > 0) missing[id] = count
-  }
-  const ready = bank && !Object.keys(missing).length
-  const partial = bridge.some((i) => board[i])
-  const repair = repairDistances(board, active, helper)
+  const adaptive = forges
+    ? leavesForges(board, active, boss, Math.max(...depth.values()), anchored, layout)
+    : holdsOtherChain(board, plan)
+  const inTheWay = forges
+    ? road.includes(boss) || route.has(boss) || plan.edge.filter((i) => core.has(i) && active.has(i)).length >= 15
+    : adj[76].includes(boss) || (route.has(boss) && !plan.inner.includes(boss))
+  const relocating = !adaptive && !anchored && boss !== -1 && boss !== anchor && inTheWay
+  const retire = forges && [...plan.edge, at.F5, at.H6, at.C6, at.F6].every((i) => core.has(i))
+  const helper = new Set(forges && !retire ? road : [])
+  const toBoss = forges && relocating && !active.has(boss) ? connectRoad(board, active, boss, plan) : new Set()
+  const spine = adaptive ? existingChain(board, depth, boss) : core
   const loss =
     recent.length === 3 ? recent.reduce((n, s) => n + Math.max(0, s.sent - s.kept), 0) / 3 : active.size / 8
-  const need = Math.max(0, Math.ceil(loss) - spareRooms(board, active, spine))
-  const stalled = recent.length === 3 && recent.every((s) => s.kept <= s.before)
   return {
     plan,
     boss,
     core: spine,
     depth,
     anchored,
-    adaptive: diverted,
-    outer,
-    relocating: !diverted && relocating,
-    approach,
+    adaptive,
+    relocating,
     helper,
-    pathBlocks,
-    strayPaths,
-    detour,
     toBoss,
-    needs,
-    missing,
-    bank,
-    ready,
-    partial,
-    repair,
-    loss,
-    need,
     retire,
-    stalled,
+    pathBlocks: blocked.filter((i) => board[i].id === 'path'),
+    strayPaths: board.filter((c, i) => i !== 76 && c?.id === 'path' && !road.includes(i)).length,
+    repair: repairDistances(board, active, helper),
+    loss,
+    need: Math.max(0, Math.ceil(loss) - spareRooms(board, active, spine)),
+    stalled: recent.length === 3 && recent.every((s) => s.kept <= s.before),
   }
 }
 
@@ -170,12 +147,12 @@ export function reservedSlot(p, i) {
 }
 
 export function obsoletePath(p, i) {
-  return p?.retire && !p.adaptive && (p.plan.forges ? p.plan.road : p.plan.innerRoad).includes(i)
+  return p?.retire && !p.adaptive && p.plan.road.includes(i)
 }
 
 export function describeChain(p, board) {
   if (!p) return null
-  const { anchor, at, forges, innerRoad, military } = p.plan
+  const { anchor, at, forges, innerRoad } = p.plan
   if (p.repair.size)
     return {
       label: 'Reconnect the chain',
@@ -190,11 +167,6 @@ export function describeChain(p, board) {
           ? 'Add spare side rooms to help protect the chain.'
           : 'Keep spare branches for the next run.'),
     }
-  if (p.pathBlocks.length && !p.approach && !p.relocating && !p.adaptive)
-    return {
-      label: 'Leave ' + coord(p.pathBlocks[0]) + ' open if it clears',
-      detail: 'A Path blocks the chain. Keep it on the board until it disappears in game. Check any Sacrifice Room card for a safe cut.',
-    }
   if (p.adaptive)
     return {
       label: 'Keep building on your chain',
@@ -203,9 +175,16 @@ export function describeChain(p, board) {
   if (p.relocating)
     return {
       label: 'Move the Architect',
-      detail: `Keep ${coord(anchor)} and its neighbors open. Defeat the Architect when you can, then check where he lands.`,
+      detail: forges
+        ? `Keep ${coord(anchor)} and its neighbors open. Defeat the Architect when you can, then check where he lands.`
+        : 'He stands in the way. Defeat him while there’s little to lose, then check where he lands.',
     }
   if (forges) {
+    if (p.pathBlocks.length)
+      return {
+        label: 'Leave ' + coord(p.pathBlocks[0]) + ' open if it clears',
+        detail: 'A Path blocks the chain. Keep it on the board until it disappears in game. Check any Sacrifice Room card for a safe cut.',
+      }
     if (!p.core.has(at.F8))
       return {
         label: 'Build toward ' + coord(at.F8),
@@ -227,48 +206,21 @@ export function describeChain(p, board) {
       detail: 'Finish the inner chain. Keep the Architect alive once connected.',
     }
   }
-  if (p.approach)
+  const { done, total } = layoutStatus(board, layoutCells(p.plan))
+  if (done < total)
     return {
-      label: p.detour.size ? 'Route around the blockage' : 'Build toward ' + coord(at.B1),
-      detail: `Use Paths to reach ${coord(at.B2)}. Place an Armoury at ${coord(at.B1)} and build along both edges.`,
-    }
-  if (!p.bank && p.retire && p.outer === military.length && innerRoad.some((i) => board[i]?.id === 'path'))
-    return {
-      label: 'Leave lost Paths empty',
+      label: `Build your Snake · ${done} of ${total}`,
       detail:
-        'Keep the outer chain connected. Mark lost Paths here and save those tiles for the inner chain.',
+        'Rooms that fit go on the route, and spare Paths open the way to the next ones. Side rooms take some of the losses.',
     }
-  if (p.bank) {
-    const { sacrifice, ...rest } = p.missing
-    const missing = Object.entries(rest).map(([id, n]) => rooms[id].name + (n === 1 ? '' : ' ×' + n))
-    if (missing.length)
-      return {
-        label: 'Save Uromoti for ' + coord(at.H8) + ' to ' + coord(at.H2),
-        detail: missing.join(', ') + '.' + (sacrifice ? ' Wait for a Sacrificial Chamber card.' : ''),
-      }
-    if (!board[at.G8])
-      return {
-        label: 'Reach ' + coord(at.G8),
-        detail: `Place an Armoury at ${coord(at.G8)} before starting the link from ${coord(at.H8)} to ${coord(at.H2)}.`,
-      }
+  if (p.boss === anchor)
     return {
-      label: sacrifice ? 'Wait for a Sacrificial Chamber' : 'Finish the chain to ' + coord(at.H2),
-      detail: `Link ${coord(at.H8)} to ${coord(at.H2)} in one turn. Keep both Alchemy Labs at tier II or lower.`,
+      label: 'Keep the Architect alive',
+      detail: 'A shortcut crosses the chain. Leave the gap open if the shortcut clears.',
     }
-  }
-  if (p.outer >= military.length && board[anchor]?.id === 'architect')
-    return p.depth.has(anchor) && p.core.has(at.E4)
-      ? {
-          label: 'Keep the Architect alive',
-          detail: 'A shortcut crosses the chain. Leave the gap open if the shortcut clears.',
-        }
-      : {
-          label: 'Reach the Architect from E4',
-          detail: `Link the inner chain to ${coord(anchor)}. Leave the Architect alive.`,
-        }
   return {
-    label: 'Build along the edges',
-    detail: `Alternate Smithies and Golem Works along column ${coord(at.A1)[0]}. Place extra Spymasters with a Garrison on the same turn, before Commanders.`,
+    label: 'Snake complete',
+    detail: 'Keep adding side rooms. They take the losses, so the chain doesn’t.',
   }
 }
 
@@ -286,37 +238,43 @@ function repairDistances(board, active, helper) {
   return distances
 }
 
-function forgeFit(p, b, i, card, join) {
-  const { at, innerRoad } = p.plan
-  if (card.id === 'path' && !supportsGenerator(p.plan, card)) return -Infinity
-  if (join) return 170
-  if (innerRoad.includes(i) && !p.retire) return -Infinity
-  if ((i === at.C1 && !b[at.A1]) || (i === at.G1 && !b[at.I1])) return -Infinity
-  if (i === at.I8 && b.some((c) => c?.id === 'spymaster')) return -Infinity
-  if (i === at.D3 && !b[at.D2]) return -Infinity
-  if (i === at.F8) return 140
-  return 105
-}
-
-function blocksChain({ plan, approach, need }, b, i, card, links) {
-  const temporary = links.every((j) => b[j].id === 'path' && plan.road.includes(j))
-  if (temporary && !(approach && need && [plan.at.C7, plan.at.D7, plan.at.E7].includes(i))) return true
-  let branches = 0
-  for (const j of adj[i]) {
-    const future = plan.route.get(j)
-    if (future && (pairedRoom[card.id] === future || (future === 'garrison' && card.id === 'synth')))
-      return true
-    const neighbor = future ? { id: future } : b[j]
-    if (connects(card, neighbor, i, j) && ++branches > 1) return true
+function forgeFit(p, b, active, i, card, { links, join, repair, end }) {
+  const { at, route, road, landing, innerRoad } = p.plan
+  const { anchored, helper, toBoss, relocating } = p
+  const { id, source } = card
+  if (route.get(i) === id) {
+    if (id === 'path' && !supportsGenerator(p.plan, card)) return -Infinity
+    if (join) return 170
+    if (innerRoad.includes(i) && !p.retire) return -Infinity
+    if ((i === at.C1 && !b[at.A1]) || (i === at.G1 && !b[at.I1])) return -Infinity
+    if (i === at.I8 && b.some((c) => c?.id === 'spymaster')) return -Infinity
+    if (i === at.D3 && !b[at.D2]) return -Infinity
+    return i === at.F8 ? 140 : 105
   }
-  return false
+  if (id === 'path' && helper.has(i)) return 85
+  if (!anchored && road.includes(i) && !join) return -Infinity
+  if (helper.has(i) || toBoss.has(i)) {
+    if (id === 'path') return 109
+    if (!join && !repair) return -Infinity
+  }
+  if (route.has(i) && !join && !toBoss.has(i)) return -Infinity
+  if (relocating && landing.has(i) && !toBoss.has(i) && !join && !landing.has(p.boss)) return -Infinity
+  if (!anchored && landing.has(i) && !toBoss.has(i) && !repair) return -Infinity
+  if (((id === 'spymaster' && !b[at.I8]) || (id === 'sacrifice' && !b[at.D6])) && !join) return -Infinity
+  if (toBoss.has(i)) return 75
+  if (repair) return null
+  if (source && !p.stalled) return -Infinity
+  if (id === 'path' && p.retire && road.includes(i)) return -Infinity
+  if (links.length > 1 && links.some((j) => p.core.has(j))) return -90
+  if (p.stalled && p.need && id !== 'path' && !anchored) return 12
+  if (id === 'path' && ![58, 49].includes(i)) return p.need && end ? -7 : -32
+  return anchored && !p.need ? -55 : null
 }
 
 export function snakeFit(p, b, active, card, i, end, near, join) {
   if (!p) return 0
   if (i === 76) return 135
-  const { id, source } = card
-  const { adaptive, anchored, helper, detour, toBoss, relocating, bank, ready, needs } = p
+  const { adaptive, anchored } = p
   const links = near.filter((j) => connects(card, b[j], i, j))
   if (anchored && links.includes(p.boss) && !p.plan.route.has(i)) return -Infinity
   const depth = Math.max(0, ...links.map((j) => p.depth.get(j) ?? 0))
@@ -326,66 +284,16 @@ export function snakeFit(p, b, active, card, i, end, near, join) {
     : gap > 1 && near.every((j) => (p.repair.get(j) ?? Infinity) > gap)
       ? Math.max(0, 25 - 4 * gap)
       : 0
-  if (adaptive && join && p.plan.route.get(i) === id) return 105 + repair
-  if (adaptive && p.approach && !join) {
-    if (helper.has(i) || detour.has(i)) return id === 'path' ? 82 : -Infinity
-    if (p.plan.route.has(i)) return p.plan.route.get(i) === id ? 85 : -Infinity
-  }
+  if (adaptive && join && p.plan.route.get(i) === card.id) return 105 + repair
   if (!adaptive) {
-    const { at, route, road, landing, bridge, inner, military, forges } = p.plan
-    const desired = route.get(i),
-      correct = desired === id
-    if (forges) {
-      if (correct) return forgeFit(p, b, i, card, join)
-      if (id === 'path' && helper.has(i)) return 85
-      if (!anchored && road.includes(i) && !join) return -Infinity
-    }
-    if (source && bank && needs[id] && !bridge.includes(i) && !join) return -Infinity
-    if (helper.has(i) || detour.has(i) || toBoss.has(i)) {
-      if (id === 'path') return toBoss.has(i) ? 109 : detour.has(i) ? 94 : 82
-      if (!correct && !join && !repair) return -Infinity
-    }
-    if (correct) {
-      const n = military.indexOf(i)
-      if (n > 0 && !active.has(military[n - 1]) && !join && !b[military[n - 1]]) return -Infinity
-      if (bridge.includes(i) && !active.has(at.G8) && !p.partial && !join) return -Infinity
-      if (bridge.includes(i) && bank && !ready && !p.partial && !join) return -Infinity
-      if (i === at.D1 && b.some((c) => c?.id === 'spymaster') && !join) return -Infinity
-      const previous = inner[inner.indexOf(i) - 1] ?? at.H2
-      if (inner.includes(i) && (!active.has(previous) || !matches(p.plan, b, previous)) && !join)
-        return -Infinity
-      if (i === at.B1) return 135
-      if (i === at.D1) return 160
-      if (bridge.includes(i) && ready) return 190
-      return (military.includes(i) ? 106 : 85) + repair
-    }
-    if (desired && !join && !toBoss.has(i)) return -Infinity
-    if (relocating && landing.has(i) && !toBoss.has(i) && !join && !landing.has(p.boss)) return -Infinity
-    if (!anchored && landing.has(i) && !toBoss.has(i) && !repair) return -Infinity
-    if (
-      ((id === 'spymaster' && !b[forges ? at.I8 : at.D1]) ||
-        (id === 'sacrifice' && !b[forges ? at.D6 : at.H5])) &&
-      !join
-    )
-      return -Infinity
-    if (toBoss.has(i)) return 75
-    if (!repair && source && !p.stalled) return -Infinity
-    if (!repair && id === 'path' && p.retire && road.includes(i)) return -Infinity
-    if (!forges && !anchored && !repair && blocksChain(p, b, i, card, links)) return -Infinity
-    if (!repair && links.length > 1 && links.some((j) => p.core.has(j))) return -90
-    if (!repair && p.stalled && p.need && id !== 'path' && !anchored) return 12
-    if (!repair && id === 'path' && ![58, 49].includes(i)) return p.need && end ? -7 : -32
-    if (!repair && anchored && !p.need) return -55
+    const fit = forgeFit(p, b, active, i, card, { links, join, repair, end })
+    if (fit !== null) return fit
   }
   if (repair) return repair
-  if (anchored && p.need && links.length === 1 && !end && id !== 'path' && id !== 'vault') {
-    if (id === 'thaumaturge' && p.plan.bridge.includes(links[0]) && b[links[0]].id === 'alchemy')
-      return -Infinity
-    return 25
-  }
+  if (anchored && p.need && links.length === 1 && !end && !['path', 'vault'].includes(card.id)) return 25
   if (adaptive) {
     if (links.length > 1 && depth > 8 && links.some((j) => p.depth.get(j) < depth - 2)) return -25
-    return end && id !== 'path' ? Math.min(3, depth / 5) : 0
+    return end && card.id !== 'path' ? Math.min(3, depth / 5) : 0
   }
   if (end) return 3 + Math.min(15, depth)
   return links.length > 1 ? -10 : 0
@@ -402,15 +310,6 @@ export function extendChain(p, board, active) {
   return { ...p, depth, anchored: true, restored: depth.get(p.boss) }
 }
 
-export function preservesChain(p, board, preview = false) {
-  if (!p) return true
-  if (
-    !preview &&
-    p.ready &&
-    !p.partial &&
-    p.plan.bridge.some((i) => board[i]) &&
-    !p.plan.bridge.every((i) => matches(p.plan, board, i))
-  )
-    return false
-  return !p.anchored || depths(board).get(p.boss) >= p.depth.get(p.boss)
+export function preservesChain(p, board) {
+  return !p?.anchored || depths(board).get(p.boss) >= p.depth.get(p.boss)
 }

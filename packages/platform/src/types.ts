@@ -110,6 +110,8 @@ export type CaptureFailure = 'focus' | 'bounds' | 'no-source' | 'empty-frame' | 
 export type CaptureResult = { frame: CaptureFrame } | { frame: null; failure: CaptureFailure }
 
 export interface CaptureOptions {
+  /** Tallest frame to return, in pixels (default 1080). Reading small icons needs more than a backdrop does. */
+  maxHeight?: number
   /** Skip the "is the game the foreground window" check.
    *
    *  ONLY for callers that have already established the game had focus at the

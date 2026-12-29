@@ -64,7 +64,15 @@ function SnakeGuide({ onClose }: { onClose: () => void }): JSX.Element {
     ],
     [
       m.temple_guide_keep(),
-      [m.temple_guide_keep_1(), m.temple_guide_keep_2(), m.temple_guide_keep_3(), m.temple_guide_keep_4()],
+      [
+        m.temple_guide_keep_5(),
+        m.temple_guide_keep_6(),
+        m.temple_guide_keep_7(),
+        m.temple_guide_keep_1(),
+        m.temple_guide_keep_2(),
+        m.temple_guide_keep_3(),
+        m.temple_guide_keep_4(),
+      ],
     ],
     [m.temple_guide_turn(), [m.temple_guide_turn_1(), m.temple_guide_turn_2(), m.temple_guide_turn_3()]],
   ]

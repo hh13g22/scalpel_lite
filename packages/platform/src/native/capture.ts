@@ -12,7 +12,7 @@ export async function captureElectronGame(opts?: CaptureOptions): Promise<Captur
   try {
     const display = screen.getDisplayNearestPoint({ x: tb.x + tb.width / 2, y: tb.y + tb.height / 2 })
     const sf = display.scaleFactor
-    const capScale = Math.min(1, MAX_CAPTURE_HEIGHT / tb.height)
+    const capScale = Math.min(1, (opts?.maxHeight ?? MAX_CAPTURE_HEIGHT) / tb.height)
     const sources = await desktopCapturer.getSources({
       types: ['screen'],
       thumbnailSize: {

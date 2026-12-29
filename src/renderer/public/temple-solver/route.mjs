@@ -1,2 +1,2 @@
-import { calculatePlan } from './rush.mjs'
-self.onmessage = ({ data }) => self.postMessage(calculatePlan(data))
+import { planTurn } from './state.mjs'
+self.onmessage = ({ data }) => self.postMessage(planTurn(data))

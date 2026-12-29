@@ -1,9 +1,11 @@
-import { minimum, paths, recordedRoom, tile } from './engine.mjs'
-import { rooms, offered, medallionRooms } from './rooms.mjs'
-import { medallions, recordPlan, runLayout } from './state.mjs'
-import { chamber, newEncounter } from './encounters.mjs'
+import { clearRebuilt, matchExits, rebuild } from './connections.mjs'
+import { forecast, minimum, paths, recordedRoom, tile } from './engine.mjs'
+import { biomes, rooms, offered, medallionRooms } from './rooms.mjs'
+import { medallions, meetsArchitect, recordPlan, runLayout } from './state.mjs'
+import { canMark, canUseConsole, newEncounter, pool } from './encounters.mjs'
 
 const singleRooms = new Set(['architect', 'access', 'sacrifice'])
+const facts = ['id', 't', 'mask', 'upgraded', 'converted', 'seen', 'proven']
 const inventoryItems = new Set([
   ...Object.keys(medallions).filter((key) => key !== 'add'),
   ...medallionRooms.map((id) => 'add:' + id),
@@ -17,9 +19,16 @@ function readTile(card, previous) {
   const t = card.t ?? same?.t ?? minimum(id)
   const mask = id === 'path' ? (card.mask ?? same?.mask) : 15
   if (!paths.includes(mask) || !Number.isInteger(t) || t < minimum(id) || t > rooms[id].max) return
-  if (same) return recordedRoom({ ...same, t, mask })
-  if (id === 'path' && previous) return { ...tile(id, t, mask), converted: true }
-  return recordedRoom(tile(id, t, mask))
+  if (id === 'path' && previous && !same) return { ...tile(id, t, mask), converted: true }
+  return recordedRoom({ ...(same ?? tile(id)), t, mask, ...(card.upgraded === true ? { upgraded: true } : {}) })
+}
+
+function readPath(board, card, previous, next, i) {
+  const { proven, ...path } = previous?.id === 'path' ? matchExits(board, previous, i, next.mask) : next
+  if (card.mask) path.seen = true
+  if (card.converted) return rebuild(path)
+  if (card.converted === false) return { ...clearRebuilt(path), ...(card.proven ? { proven: true } : {}) }
+  return path
 }
 
 function readBoard(state, cells) {
@@ -32,10 +41,11 @@ function readBoard(state, cells) {
     const old = state.board[i]
     const corrected =
       old && old.id === card?.id && (board[i]?.id !== card.id || (card.t === old.t && board[i].t !== old.t))
-    const next = readTile(card, corrected ? old : board[i])
+    const previous = corrected ? old : board[i]
+    let next = readTile(card, previous)
     if (i === 76 && !(next?.id === 'path' && next.mask & 4)) continue
     if (next === undefined) return
-    if (i !== 76 && next?.id === 'path' && typeof card.converted === 'boolean') next.converted = card.converted
+    if (i !== 76 && next?.id === 'path') next = readPath(state.board, card, previous, next, i)
     if (singleRooms.has(next?.id)) {
       if (seen.has(next.id)) return
       seen.add(next.id)
@@ -48,18 +58,14 @@ function readBoard(state, cells) {
   return edits
 }
 
+export const storedTile = (state, i, card) => readBoard(state, { [i]: card })?.[i] ?? card
+
 function updateRun(state, edits) {
   const run = { ...state.run, edits: { ...state.run.edits } }
   const retain = []
   for (const [i, card] of Object.entries(edits)) {
     const old = state.board[i]
-    if (
-      card?.id === old?.id &&
-      card?.mask === old?.mask &&
-      card?.t === old?.t &&
-      card?.converted === old?.converted &&
-      card?.upgraded === old?.upgraded
-    ) {
+    if (facts.every((key) => card?.[key] === old?.[key])) {
       delete run.edits[i]
       if (card) retain.push(i)
     } else run.edits[i] = card
@@ -77,6 +83,43 @@ export function confirmedTurn(state, plan) {
   const turn = recordPlan(state, plan, plan.reroll)
   if (!turn || (turn.run && turn.run.step !== 'update')) return null
   return { ...state, ...turn }
+}
+
+const earlyRewards = ['reward', 'augments', 'uniques']
+
+function fillConsole(state, rewards, lit) {
+  const { encounter, board } = state
+  const early = state.run?.step === 'atziri' && !meetsArchitect(board)
+  if (!encounter && (early || !canUseConsole(state))) return null
+  const event = { ...newEncounter('console', state.atlasReady), ...encounter, review: false, picks: undefined }
+  const keep = !rewards || (rewards.partial && event.cards.length)
+  const ids = (keep ? event.cards : rewards.items).flatMap((c) => (c ? [c.id] : []))
+  if (ids.some((id) => biomes.includes(id))) event.secrets = true
+  if (ids.includes('access')) event.area = '75+'
+  else if (event.area === 'Present' && ids.some((id) => !earlyRewards.includes(id))) event.area = 'Below 75'
+  const allowed = pool(board, event)
+  if (!allowed.length) return null
+  event.cards = ids
+    .filter((id, i) => allowed.includes(id) && (id !== 'access' || ids.indexOf(id) === i))
+    .slice(0, 12)
+    .map((id) => ({ id }))
+  event.tiles = (lit.length ? lit : event.tiles).filter((i) => canMark(board, i))
+  return { ...state, phase: 'plan', encounter: event }
+}
+
+export function openedTurn(state, plan) {
+  if (state.phase !== 'review' || !plan || plan.reroll) return state
+  return { ...state, ...recordPlan(state, plan) }
+}
+
+export function applyRewards(state, { board, uncertain = [], rewards, lit = [] }) {
+  const cells = Object.fromEntries(Object.entries(board ?? {}).filter(([i]) => !uncertain.includes(Number(i))))
+  const edits = readBoard({ ...state, run: null }, cells)
+  const seen = { ...state, board: Object.assign(state.board.slice(), edits) }
+  const kept = ([i]) => seen.board[i]?.id === state.board[i]?.id
+  if (state.run) seen.run = { ...state.run, edits: Object.fromEntries(Object.entries(state.run.edits).filter(kept)) }
+  if (state.pending) seen.pending = { ...state.pending, sent: forecast(seen.board).count }
+  return fillConsole(seen, rewards, lit) ?? fillConsole(state, rewards, lit)
 }
 
 export function applyCapture(state, capture) {
@@ -106,15 +149,13 @@ export function applyCapture(state, capture) {
       .map((card) => readTile(card))
     if (!cards.every((card) => offered.includes(card?.id))) return state
     const sacrifices = cards.filter((card) => card.id === 'sacrifice').length
-    if (
-      sacrifices > 1 ||
-      (sacrifices && (next.run ? runLayout(next).board : next.board).some((c) => c?.id === 'sacrifice'))
-    )
-      return state
+    const standing = (next.run ? runLayout(next).board : next.board).some((c) => c?.id === 'sacrifice')
+    if (sacrifices > 1 || (sacrifices && standing)) return state
     next.hand = cards
     next.redraw = 0
-    if (cards.length < hand.length && !next.run && next.phase === 'plan' && chamber(next.board) >= 0)
-      next.encounter = newEncounter('altar', next.atlasReady)
+    next.sacrifice = standing && cards.length < hand.length
   }
+  if (capture.rewards && next.phase === 'plan' && !next.run)
+    return fillConsole(next, capture.rewards, capture.lit ?? []) ?? next
   return next
 }

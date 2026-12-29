@@ -21,7 +21,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
   - Chances come from poe2db spawn weights. Chaos Orb odds are exact: the removed mod's family can come back, which LazyPoe2's own calculation leaves out.
   - Shows which current mods a currency may remove, tier ranges, the odds of each tier on hover, and a short tip per currency, which can be hidden.
   - Needs the **advanced item copy** (Ctrl+Alt+C), which includes mod tiers and prefix/suffix headers.
-- **Temple Solver**: plan Atziri's Temple in a window over the game. Match your board (or paste a screenshot of the Temple Console), enter your cards, and it numbers what to place where.
+- **Temple Solver**: plan Atziri's Temple in a window over the game. One button, **Read from game**, follows the whole run: it reads your board and cards and numbers what to place where, reads the Architect's console and shows where his rewards go, then finds what the temple lost and plans the next turn. The picture is never saved. Switch between rushing Atziri, building the snake and clearing the temple out; it warns you before you break the snake.
   - Open it from the radial menu, a hotkey or the Extra Features tab. The window can be moved and resized, and remembers both.
   - The (!) button in its title bar explains the snake strategy.
 - **Security hardening**:
@@ -166,7 +166,7 @@ Thank you to LazyPoe2 for doing the hard part.
 
 ### Temple Solver
 
-The Temple Solver is [**a-temple-solver**](https://github.com/HonorCodes/a-temple-solver) by HonorCodes, licensed under the [Mozilla Public License 2.0](src/renderer/public/temple-solver/LICENSE). Its files are bundled unmodified in `src/renderer/public/temple-solver/`; Scalpel's look and its drag and drop come from separate files beside them, `temple-solver-skin.css` and `temple-solver-drag.mjs`. To update it, copy the newer files over the old ones and check that the look still fits.
+The Temple Solver is [**a-temple-solver**](https://github.com/HonorCodes/a-temple-solver) by HonorCodes, licensed under the [Mozilla Public License 2.0](src/renderer/public/temple-solver/LICENSE). Its files are bundled unmodified in `src/renderer/public/temple-solver/`; Scalpel's look, goals, warnings and drag and drop come from the separate `temple-solver-*` files beside that folder. To update it, copy the newer files over the old ones and check that the look still fits.
 
 ### Scalpel
 
