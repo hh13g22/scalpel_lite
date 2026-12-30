@@ -267,7 +267,7 @@ import {
     const page = basePlanning()
     if (state.encounter || state.run) return page
     const extra = palette('Architect and special rooms: drag onto the board', onBoardOnly)
-    return page
+    return (lostBanner() + page)
       .replace(' Solve rush', aim() === 'clear' ? ' Find what to clear' : ' Solve rush')
       .replace('<div class="cta', extra + '<div class="cta')
   }
@@ -325,12 +325,19 @@ import {
   let lostAt = null // What the last Read from game found missing, shown for the turn after it.
   function lostBanner() {
     if (!lostAt || lostAt.turn !== state.turn) return ''
-    const { lost } = lostAt
-    const list = lost.map(([i, id]) => rooms[id].name + ' ' + coord(i)).join(', ')
+    const { lost, moved } = lostAt
+    const names = (tiles) => tiles.map(([i, id]) => rooms[id].name + ' ' + coord(i)).join(', ')
+    const paths = lost.filter(([, , now]) => now === 'path')
+    const gone = lost.filter(([, , now]) => now !== 'path')
+    const text = [
+      moved && `The Architect moved from ${coord(moved[0])} to ${coord(moved[1])}.`,
+      gone.length && `Gone: ${names(gone)}.`,
+      paths.length && `Now just Paths: ${names(paths)}.`,
+    ]
     return banner(
       'wait',
       lost.length ? 'The temple lost ' + many(lost.length, 'tile') : 'The temple lost nothing',
-      list ? list + '.' : '',
+      text.filter(Boolean).join(' '),
       button('undo', 'Not right? Undo', 'small'),
     )
   }
@@ -379,11 +386,19 @@ import {
           board[boss] ? '' : button('stayed:' + boss, 'He’s still at ' + coord(boss), 'small'),
         )
     const missedBoss = !state.consoleUsed && reachable(state.board).has(boss) && state.board.some((c) => c?.id === 'access')
+    const doubt = (unread?.run === state.run && unread.doubt) || []
     const save = changes.length ? 'Save ' + many(changes.length, 'change') : 'Nothing changed'
     const sure = matched || edited
     return `${matched ? '' : runSteps()}<h2>What did the temple lose?</h2>
       ${
-        matched
+        doubt.length
+          ? banner(
+              'warn',
+              `Couldn’t see ${at(doubt.slice(0, 6))}${doubt.length > 6 ? ` and ${doubt.length - 6} more` : ''}`,
+              'Move the mouse off the board and read again. Or mark by hand what is gone there, then save.',
+              readButton('Read again', 'small'),
+            )
+          : matched
           ? banner('yes', 'Matched to the game', 'Check the list, then save.')
           : `<p>Open the Temple Console in PoE2, then press:</p>${readButton('Match it from the game', sure ? 'secondary' : 'primary')}
         <p class="byHand"><strong>Or by hand:</strong> ${byHand}</p>`
@@ -436,17 +451,29 @@ import {
   const problem = (title, text, extra = '') =>
     dialog(title, banner('no', title, text, `<div class="fixes">${readButton('Try again', 'small')}${extra}</div>`))
 
-  let unchanged = null
+  let unread = null // Tiles the last picture couldn't show, for the run it was read into.
+  let retry = null // Reads the last picture again with your answer to where you are.
   async function apply(result, blob) {
     if (result.problem) return problem('Nothing to read yet', result.problem)
     if (result.same)
       return problem(
         'Your temple hasn’t changed',
         'It looks the same as before the run. Close the temple first, then open the Temple Console and read it again.',
-        button('survived', 'It really lost nothing', 'small'),
+        button('stage:closed', 'I closed it, it lost nothing', 'small'),
+      )
+    if (result.ask)
+      return dialog(
+        'Where are you now?',
+        banner(
+          'wait',
+          'Where are you now?',
+          'The board and your cards don’t show it for sure this time.',
+          `<div class="fixes">${button('stage:placing', 'Still placing cards', 'small')}${button('stage:open', 'The temple is open', 'small')}${button('stage:closed', 'I closed the temple', 'small')}</div>`,
+        ),
       )
     if (result.matched) matchedRun = result.state.run
-    if (result.lost) lostAt = { turn: result.state.turn, lost: result.lost }
+    unread = result.doubt?.length ? { run: result.state.run, doubt: result.doubt } : null
+    if (result.lost) lostAt = { turn: result.state.turn, lost: result.lost, moved: result.moved }
     brush = null
     enlarged = false
     if (result.state !== state) change({ clear: state.clear, ...result.state })
@@ -466,7 +493,7 @@ import {
       const data = await readPicture(blob)
       notify('')
       if (state !== before) return notify('You changed something meanwhile. Press Read from game again.')
-      unchanged = () => apply(follow(state, plan, data, true), blob)
+      retry = (stage) => state === before && apply(follow(state, plan, data, stage), blob)
       await apply(follow(state, plan, data), blob)
     } catch (error) {
       notify('')
@@ -486,7 +513,7 @@ import {
     const [a, x] = action.split(':')
     if (a === 'aim') return setAim(x)
     if (a === 'game') return readGame()
-    if (a === 'survived') return (modal.close(), unchanged?.())
+    if (a === 'stage') return (modal.close(), retry?.(x))
     if (a === 'saveRun' || a === 'unchanged') {
       baseAct(action)
       // The new hand came with the picture: go straight to the next plan.
