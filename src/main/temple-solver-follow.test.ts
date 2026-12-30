@@ -193,4 +193,38 @@ describe('Read from game', () => {
     const first = follow(solver.initial(), null, seen(state.board, { hand: tray('path smithy golem') }))
     expect(first).toMatchObject({ state: { turn: 1, phase: 'review', run: null } })
   })
+  // The Architect's cards you didn't place stay in the Temple Console's list after you close the temple.
+  it('doesn’t take his leftover cards in the Temple Console for his own console', () => {
+    const lines = (text: string): Board => {
+      const board: Board = Array(81).fill(null)
+      for (const word of text.split(' ')) {
+        const [name, id] = word.split(':')
+        board[at(name)] = engine.tile(id)
+      }
+      return board
+    }
+    const road = 'E3 E4 E5 E6 E7 E8 E9'.replace(/\S+/g, '$&:path')
+    const vaults = 'A1:gems A4:reward A6:uniques A9:augments H1:reward I3:reward I6:gems C3:access'
+    const before = lines(`${road} ${vaults} G3:architect E2:armoury F3:garrison E1:alchemy D9:garrison F8:garrison F9:generator`)
+    const after = lines(`${road} ${vaults} C2:architect E2:armoury F3:garrison F9:generator`)
+    const picture = seen(after, { rewards: tray('gems uniques tablets reward tablets') })
+    const run = { step: 'update', rewards: [], edits: {}, atziri: false, architectDefeated: true }
+    const update = { ...solver.initial(), board: before, phase: 'plan', turn: 7, consoleUsed: true, run }
+    // Also when you already moved him by hand, or never read his console.
+    const byHand = { ...update, run: { ...run, edits: { [at('G3')]: null, [at('C2')]: engine.tile('architect') } } }
+    const unread = { ...update, consoleUsed: false, run: { ...run, step: 'architect', architectDefeated: false } }
+    for (const state of [update, byHand, unread]) {
+      const step = follow(state, null, picture)
+      expect(step.problem).toBeUndefined()
+      expect(step.moved).toEqual([at('G3'), at('C2')])
+      expect(step.lost.map(([i]: [number]) => engine.coord(i)).sort()).toEqual(['D9', 'E1', 'F8'])
+      expect(step.state).toMatchObject({ run: null, encounter: null, consoleUsed: false, turn: 7, hand: [] })
+      // Reading once more changes nothing: no new cards yet.
+      const again = follow(step.state, solver.planTurn(step.state), picture)
+      expect(again).toMatchObject({ state: { run: null, encounter: null, turn: 7 } })
+      expect(again.note).toMatch(/No new cards yet/)
+    }
+    // Before you close it, his cards say nothing about the board.
+    expect(follow(update, null, seen(before, { rewards: tray('tablets') }))).toEqual({ same: true })
+  })
 })

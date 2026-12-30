@@ -53,6 +53,22 @@ function losses(before, seen) {
   return { gone, moved: boss >= 0 && (left || (now !== undefined && now !== boss)), found: now !== undefined }
 }
 
+/** His console, or the Temple Console? His cards alone don't tell: the ones you left stay in your list after the run. */
+function atHisConsole(state, plan, data) {
+  const { board, hand, rewards, lit = [] } = data
+  if (hand) return false
+  const meets = (b) => !!b && reachable(b).has(architect(b))
+  if (!rewards) {
+    const inRun = !!state.run && state.run.step !== 'update'
+    return lit.length > 0 && (!!state.encounter || (inRun && canUseConsole(state) && meets(state.board)))
+  }
+  // You use it once a run, and he only moves when the temple closes.
+  if (state.consoleUsed || losses(state.board, look(data, [state.board])).moved) return false
+  if (state.run || state.encounter) return true
+  const shown = state.board.map((c, i) => (board[i] ? { ...board[i], mask: board[i].mask ?? 15 } : Object.hasOwn(board, i) ? null : c))
+  return [state.board, plan?.board, shown].some(meets)
+}
+
 /** The turn's cards are down and the temple is open. */
 const openTemple = (s, plan, board = plan?.board ?? s.board) => ({
   ...s,
@@ -86,11 +102,7 @@ function atConsole(state, plan, data) {
     if (next) next = { ...next, run: { ...next.run, step: 'atziri' } }
   }
   if (!next)
-    return {
-      problem: state.consoleUsed
-        ? 'You already placed these rewards. Finish the run, then read the Temple Console.'
-        : 'This is the Architect’s console, but he isn’t connected on your board here. Check the board first.',
-    }
+    return { problem: 'This is the Architect’s console, but he isn’t connected on your board here. Check the board first.' }
   const { cards, tiles } = next.encounter
   const { rewards } = data
   if (!tiles.length) return { state: next, note: 'No lit tiles seen. Select a card in his console, then read again.' }
@@ -108,6 +120,7 @@ function trays({ hand, inventory }) {
   return { found, missed: !!hand && (hand.partial || !hand.items.every(Boolean)) }
 }
 const MISSED = 'Couldn’t read all your cards. Add the missing ones, then solve.'
+const NO_CARDS = 'No new cards yet: each run needs 6 crystals.'
 
 /** Still placing cards? Then the board and hand are updated, otherwise the turn is recorded. */
 function duringTurn(s, plan, data, stage) {
@@ -167,19 +180,18 @@ const newTiles = (before, seen) =>
 
 /** `stage` is your own word where a picture can't tell: 'placing' cards, temple 'open' or 'closed'. */
 export function follow(state, plan, data, stage) {
-  const { board, uncertain = [], hand, rewards, lit = [] } = data
+  const { board, uncertain = [], hand, rewards } = data
   if (!board) return { problem: 'No temple on screen. Open the Temple Console so the whole board shows.' }
 
-  const inRun = !!state.run && state.run.step !== 'update'
-  const meets = canUseConsole(state) && reachable(state.board).has(architect(state.board))
-  if (!hand && (rewards || (lit.length && (state.encounter || (inRun && meets))))) return atConsole(state, plan, data)
+  if (atHisConsole(state, plan, data)) return atConsole(state, plan, data)
 
+  const inRun = !!state.run && state.run.step !== 'update'
   let s = state
   let over = stage === 'closed'
   if (!s.run && !s.encounter) {
     const turn = duringTurn(s, plan, data, stage)
     s = turn.state ?? s
-    if (turn.done) return { state: s, ...turn.done }
+    if (turn.done) return { state: s, ...(rewards && !s.run && !s.hand.length ? { note: NO_CARDS } : {}), ...turn.done }
     over = true
   }
 
@@ -220,6 +232,6 @@ export function follow(state, plan, data, stage) {
     ...(now !== boss && boss >= 0 ? { moved: [boss, now] } : {}),
   }
   if (missed) return { ...result, note: MISSED }
-  if (!hand) return { ...result, note: 'Temple closed. No new cards yet: each run needs 6 crystals.' }
+  if (!hand) return { ...result, note: 'Temple closed. ' + NO_CARDS }
   return { ...result, state: solved(result.state) }
 }
